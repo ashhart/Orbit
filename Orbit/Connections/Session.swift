@@ -16,7 +16,10 @@ final class Session: Identifiable {
     let remoteKeys = RemoteKeys()
     var observing: Bool
     var suspended = false
-    var requiresUnlock = false
+    var requiresUnlock = false {
+        didSet { if requiresUnlock { unlockingMac?.cancel() } }
+    }
+    var unlockingMac: Task<Void, Never>?
     var onMinimize: () -> Void = {}
     var onSwitch: (Service) -> Void = { _ in }
     private struct Companion {

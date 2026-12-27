@@ -114,6 +114,7 @@ extension Session {
         remoteKeys.finish(cancel: true)
         deadline?.cancel()
         dial?.cancel()
+        unlockingMac?.cancel()
         openingTern?.cancel()
         openingTern = nil
         offerTernInstall = false

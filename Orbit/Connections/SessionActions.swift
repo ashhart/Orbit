@@ -60,6 +60,7 @@ extension Session {
     func minimize() {
         guard phase == .connected, !suspended, !closing else { return }
         remoteKeys.finish(cancel: true)
+        unlockingMac?.cancel()
         suspended = true
         workspaces?.interactive = false
         console?.hideKeyboard()
@@ -82,7 +83,10 @@ extension Session {
     }
 
     func changeMode(observe: Bool) {
-        if observe { remoteKeys.finish(cancel: true) }
+        if observe {
+            unlockingMac?.cancel()
+            remoteKeys.finish(cancel: true)
+        }
         if observe { clipboard?.sharedClipboardEnabled = false }
         clipboard?.setHostFocused(!observe)
         observing = observe
@@ -167,6 +171,66 @@ extension Session {
             await desktop.flushPendingInput()
             close()
             finish()
+        }
+    }
+}
+
+extension Session {
+    var supportsMacUnlock: Bool {
+        service == .desktop && tunneled && !options.separateSession && !mac.linux &&
+            mac.screenLogin == .mac && mac.screenPort == 5900 && !observing
+    }
+
+    func unlockMac() {
+        guard unlockingMac == nil, let connection = ssh, let client = desktop else { return }
+        func ready() -> Bool {
+            supportsMacUnlock && !Task.isCancelled && !closed && !closing && !suspended &&
+                !requiresUnlock && phase == .connected && ssh === connection && desktop === client &&
+                client.connectionState.isConnected && !client.configuration.enableProtocolTrace &&
+                !remoteKeys.switching
+        }
+        guard ready() else { return }
+        unlockingMac = Task {
+            defer { unlockingMac = nil }
+            let context = LAContext()
+            defer { context.invalidate() }
+            let reason = "Unlock \(mac.name)"
+            context.localizedFallbackTitle = ""
+            do {
+                guard context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil),
+                      context.biometryType == .faceID else {
+                    notice = "Unlock Mac requires Face ID."
+                    return
+                }
+                guard try await context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,
+                                                       localizedReason: reason), ready() else { return }
+                guard let data = try await Vault.secret(mac.passwordID(.desktop), context: context, reason: reason),
+                      let saved = try? JSONDecoder().decode(Login.self, from: data),
+                      saved.username == username, !saved.password.isEmpty else {
+                    notice = "Save the current Mac screen login first."
+                    return
+                }
+                guard saved.password.allSatisfy({ $0.unicodeScalars.count == 1 &&
+                    !$0.unicodeScalars.contains(where: CharacterSet.controlCharacters.contains) }) else {
+                    notice = "This login requires manual entry."
+                    return
+                }
+                guard ready(), let id = try await connection.lockedConsole(username: saved.username),
+                      ready(), try await connection.lockedConsole(username: saved.username, wake: true) == id,
+                      ready() else {
+                    if !Task.isCancelled { notice = "Couldn’t confirm the Mac is locked. Nothing was typed." }
+                    return
+                }
+                // Keep the final check and input together on the main actor.
+                func tap(_ key: UInt32) {
+                    client.sendKeyEvent(downFlag: true, key: key)
+                    client.sendKeyEvent(downFlag: false, key: key)
+                }
+                for character in saved.password { tap(KeyboardInputHandler.keysymForCharacter(character)) }
+                tap(KeyboardInputHandler.keysymReturn)
+            } catch {
+                if !Task.isCancelled { notice = "Unlock Mac stopped. Nothing was typed." }
+            }
         }
     }
 }
