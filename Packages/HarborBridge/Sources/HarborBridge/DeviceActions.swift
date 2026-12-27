@@ -43,7 +43,7 @@ public enum RemoteApp: String, Sendable, CaseIterable, Identifiable {
 }
 
 public enum DeviceAction: Sendable {
-    case tailnet, check(UInt16), start, stop, launch(RemoteApp, linux: Bool)
+    case frontApp, tailnet, check(UInt16), start, stop, launch(RemoteApp, linux: Bool)
 
     private static let environment = #"""
     set -eu
@@ -80,6 +80,19 @@ public enum DeviceAction: Sendable {
     var body: String {
         get throws {
             switch self {
+            case .frontApp:
+                return Self.environment + #"""
+                [ "$(uname -s)" = Darwin ] || exit 0
+                app=$(/usr/bin/lsappinfo front 2>/dev/null) || exit 0
+                case "$(/usr/bin/lsappinfo info -only bundleID "$app" 2>/dev/null)" in
+                  *com.apple.dt.Xcode*) echo Xcode ;;
+                  *com.microsoft.VSCode*|*com.todesktop.230313mzl4w4u92*) echo Code ;;
+                  *com.apple.Safari*|*com.google.Chrome*|*org.mozilla.firefox*) echo Browser ;;
+                  *com.apple.finder*) echo Finder ;;
+                  *com.apple.Terminal*|*com.googlecode.iterm2*|*so.stencil.tern*) echo Terminal ;;
+                  *) echo Mac ;;
+                esac
+                """#
             case .tailnet:
                 return Self.environment + #"""
                 if command -v tailscale >/dev/null; then exec tailscale status --json; fi

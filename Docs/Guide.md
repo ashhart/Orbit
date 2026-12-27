@@ -50,6 +50,8 @@ An explicitly approved direct Mac screen connection stays on the selected or pre
 
 ### Screen controls
 
+Choose **Split workspace** on the computer sheet or under the route button in a tunneled screen session. See [Project workspaces](Workspace.md) for project switching, screenshot requests, tests, agent notifications, app shortcuts, diagnostics and Apple Handoff.
+
 Screen Sharing opens in **Fit entire screen** by default. Tap the connection icon on the floating toolbar to change the size for this session. To change the default for new connections, use **Settings → Remote screen → Starting size**.
 
 - **Fit entire screen** shows the whole desktop. It centres the image and may leave equal margins above and below or on both sides.
@@ -129,9 +131,15 @@ Use Edit Mac → Screen options. You can also adjust picture and pointer setting
 - **High performance** needs a working UDP route. An SSH tunnel uses Standard or Full quality. Audio, video and display options may vary with the server.
 - **Start in observe mode** and **Trackpad speed** apply independently to each Mac.
 
+### Device status
+
+Open a computer and tap **Activity** to expand its readings. Choose **Live activity over SSH** for a fresh sample. Tap the back arrow at the top left to return to your devices. Leaving Device Tools ends its SSH connection. Other open sessions stay connected.
+
+For a Home Screen summary, open **Settings → Status Widgets**, then add **Orbit → Device Status** and edit the widget to choose a computer or folder. The [monitoring guide](../Monitoring/README.md) explains stale data, optional private push reporting and the available power sensors.
+
 ### Shortcuts, privacy and moving devices
 
-Set one Mac as a favorite from its menu. The small and medium **Orbit widget** offer Screen, Observe, SSH and Tern actions for that favorite. The widget contains no profile details. In **Shortcuts**, add Orbit's **Connect to Mac** action and choose a saved computer and connection type. **Copy shortcut link** generates an Orbit URL for a saved record. External links require confirmation and cannot supply an arbitrary address or commands.
+Set one Mac as a favorite from its menu. The small and medium **Favorite Mac** widgets offer Screen, Observe, SSH and Tern actions for that favorite. These shortcuts contain no profile details. In **Shortcuts**, add Orbit's **Connect to Mac** action and choose a saved computer and connection type. **Copy shortcut link** generates an Orbit URL for a saved record. External session links require confirmation and cannot supply an arbitrary address or commands.
 
 **Lock Orbit** defaults to on and requires device authentication before displaying your library after launch or backgrounding. You can change this in Settings after authentication. **Keep screen awake** and **Save to Keychain** start off. Opt in separately for each login. Minimizing or backgrounding turns off clipboard sync. When you copy a screen capture, it stays on the local pasteboard for up to two minutes. **Show Macs in Spotlight** is optional and indexes saved computer names on this device. Consider name visibility before enabling it.
 

@@ -27,6 +27,10 @@ extension Session {
         return mac.name
     }
     func switchTo(_ destination: Service) {
+        if let panelAction {
+            panelAction(destination == .files ? .files : destination.showsDesktop ? nil : .terminal)
+            return
+        }
         guard destination != service, phase == .connected, !requiresUnlock, !suspended, !closing else { return }
         if destination == .tern && desktop != nil && tunneled && !mac.usesWorkspaceTern { focusTern(); return }
         onSwitch(destination)
@@ -58,10 +62,12 @@ extension Session {
     }
 
     func minimize() {
+        if let panelAction { panelAction(nil); return }
         guard phase == .connected, !suspended, !closing else { return }
         remoteKeys.finish(cancel: true)
         unlockingMac?.cancel()
         suspended = true
+        project.setActive(false)
         workspaces?.interactive = false
         console?.hideKeyboard()
         clipboard?.sharedClipboardEnabled = false
@@ -74,6 +80,7 @@ extension Session {
     func resume() {
         guard !requiresUnlock else { return }
         suspended = false
+        project.setActive(true)
         workspaces?.interactive = true
         if phase == .connected && workspaces?.selection == nil { workspaces?.refresh() }
         desktop?.suspendsRemoteDisplaySizeUpdates = false
@@ -85,9 +92,10 @@ extension Session {
     func changeMode(observe: Bool) {
         if observe {
             unlockingMac?.cancel()
+            project.hide()
             remoteKeys.finish(cancel: true)
+            clipboard?.sharedClipboardEnabled = false
         }
-        if observe { clipboard?.sharedClipboardEnabled = false }
         clipboard?.setHostFocused(!observe)
         observing = observe
     }
@@ -153,6 +161,7 @@ extension Session {
     }
 
     func disconnect() {
+        if let panelAction { panelAction(nil); return }
         guard !closing else { return }
         remoteKeys.finish(cancel: true)
         closing = true

@@ -51,8 +51,9 @@ struct FilesView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(action: session.disconnect) { Image(systemName: "xmark") }
-                        .accessibilityLabel("Disconnect")
+                    if !session.embedded {
+                        Button(action: session.disconnect) { Image(systemName: "xmark") }.accessibilityLabel("Disconnect")
+                    }
                 }
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 2) {

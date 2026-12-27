@@ -103,6 +103,8 @@ Orbit profiles*.json
 *.[Pp]rofile.json
 *.kdbx
 *.keychain*
+/Monitoring/*.json
+/Monitoring/*.key
 *.p7b
 *.der
 *.csr

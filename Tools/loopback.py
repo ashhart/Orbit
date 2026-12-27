@@ -49,7 +49,15 @@ async def shell(process):
     target = re.search(r"orbit-[a-f0-9-]{36}", command)
     workspace = target.group(0) if target else None
     if not process.get_terminal_type():
-        if 'tailscale status --json' in command:
+        if 'lsappinfo front' in command:
+            process.stdout.write("Xcode\n")
+        elif '.orbit-job-' in command and 'status.json' in command and 'new-session -d -s' not in command:
+            pass
+        elif 'orbit-metrics/1' in command:
+            process.stdout.write(json.dumps({"cpu": 24.5, "ram": 6 * 2**30, "memory": 16 * 2**30,
+                                             "disk": 160 * 2**30, "capacity": 512 * 2**30,
+                                             "battery": 82, "source": "AC", "uptime": 240100}))
+        elif 'tailscale status --json' in command:
             process.stdout.write(json.dumps({"BackendState":"Running","Self":{"HostName":"Studio","TailscaleIPs":["100.103.0.1"],"OS":"macOS","Online":True},
                 "Peer":{"one":{"HostName":"ZGX7","DNSName":"zgx7.example.ts.net.","OS":"linux","TailscaleIPs":["100.103.0.2"],"Online":True},
                         "two":{"HostName":"ZGX8","OS":"linux","TailscaleIPs":["100.103.0.3"],"Online":False},

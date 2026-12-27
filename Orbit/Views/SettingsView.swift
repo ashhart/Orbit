@@ -6,6 +6,7 @@ import LocalAuthentication
 struct SettingsView: View {
     let library: Library
     @AppStorage("lockLibrary") private var lockLibrary = Library.lockByDefault
+    @AppStorage("orbitHandoff") private var handoff = true
     @AppStorage("indexMacs") private var indexMacs = false
     @State private var securityError: String?
     @AppStorage("trackpad") private var trackpad = true
@@ -17,6 +18,11 @@ struct SettingsView: View {
     var body: some View {
         Form {
             Section {
+                NavigationLink {
+                    MonitoringSettings()
+                } label: {
+                    Label("Status Widgets", systemImage: "waveform.path.ecg.rectangle")
+                }.accessibilityIdentifier("statusWidgets")
                 NavigationLink { PersonalizationView() } label: {
                     Label("Appearance", systemImage: "paintpalette")
                 }.accessibilityIdentifier("appearance")
@@ -43,6 +49,7 @@ struct SettingsView: View {
             }
             Section {
                 NavigationLink("Terminal appearance") { AppearanceView() }
+                NavigationLink("Agent notifications") { AgentNotificationSettings() }
                 NavigationLink("Tern setup") { WorkspaceSetup() }
                 NavigationLink("SSH device key") { KeyView() }
             } header: { GroupTitle("SSH") }
@@ -61,6 +68,7 @@ struct SettingsView: View {
                     .foregroundStyle(Color.muted).font(.subheadline)
             }
             Section {
+                Toggle("Handoff between devices", isOn: $handoff)
                 Toggle("Show Macs in Spotlight", isOn: $indexMacs)
                 Text("Use Connect to Mac in Shortcuts, or choose Set as favorite in a Mac’s menu and add Orbit’s Home Screen widget.")
                     .font(.subheadline).foregroundStyle(Color.muted)

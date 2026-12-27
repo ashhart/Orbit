@@ -12,6 +12,23 @@ struct SessionPanes: Equatable {
     let primary: CGRect
     let controls: CGRect?
 
+    private init(primary: CGRect, controls: CGRect) {
+        self.primary = primary
+        self.controls = controls
+    }
+
+    func workspace(_ enabled: Bool, aspect: CGFloat) -> Self {
+        guard enabled, controls == nil else { return self }
+        let width = primary.width, height = primary.height
+        let side = width >= 660 && (height < 470 || width > height * 1.65 || (height < 790 && width > height * 1.26))
+        let available = side ? width : height
+        guard available > 1 else { return self }
+        let desired = side ? min(width * 0.62, width - 330) : width / max(1, aspect)
+        let boundary = min(max(desired, available * 0.34), available * 0.62, available - min(250, available * 0.55))
+        let pair = primary.divided(atDistance: boundary, from: side ? .minXEdge : .minYEdge)
+        return Self(primary: pair.slice, controls: pair.remainder)
+    }
+
     init(_ proxy: GeometryProxy) {
         var division: CGRect?
         #if compiler(>=6.4)

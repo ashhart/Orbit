@@ -8,7 +8,7 @@
   <a href="Docs/Guide.md">User guide</a>
 </p>
 
-**Orbit** is a native iPhone and iPad app for screen sharing, SSH and file transfers. Save a computer once with both its local address and its Tailscale address. At home, connect over Wi-Fi. Away from home, open the same tile over your tailnet.
+**Orbit** is a native iPhone and iPad app for screen sharing, SSH and file transfers. Save a computer once with both its local address and its Tailscale address. At home, connect over Wi-Fi. Away from home, open the same tile over your tailnet. The Apple Watch companion lets you swipe between recent device readings.
 
 ## Pick up where you left off
 
@@ -19,10 +19,13 @@ Start a build on your Mac, check its output on your phone and save the result to
 | In Orbit | What you can do |
 | --- | --- |
 | [Screen Sharing](Docs/MacControls.md) | Control a desktop by touch or use your phone as a trackpad. Swipe up with three fingers for Mission Control, or tap **⌘** for one-handed shortcuts. |
+| [Split workspace](Docs/Workspace.md) | Keep the whole desktop visible while working in a persistent terminal, browsing files or checking activity. Review a screenshot with OMP, run tests and continue a verified workspace on another device. |
 | [SSH](Docs/SSHTerminal.md) | Run commands, search previous output and switch between open sessions. The terminal shows the current folder when the shell reports it. |
 | [Files](Docs/Files.md) | Browse over SFTP, preview code and move files or folders between the computer and the iOS Files app. |
 | [Tern and Oh My Pi](Docs/Guide.md#tern-and-ssh-workspaces) | Open Tern on the Mac or attach to a persistent development workspace over SSH. |
 | [Connections](Docs/DashboardFolders.md) | Group Macs, servers and inference machines into folders. Choose a device icon, change the grid size and see which services respond. |
+| [Status widgets](Monitoring/README.md) | Pick a computer or folder for each widget. See recent CPU, memory and disk use, then open live readings over SSH. An optional private collector receives changes from each machine. |
+| [iPad and Apple Watch](Monitoring/README.md#ipad-and-apple-watch) | Compare machines in the iPad Activity sidebar or swipe through them on your paired Apple Watch. |
 | [Tailscale](Docs/Tailscale.md) | Import devices visible to a connected computer or use read-only API access. Choose which route Orbit tries first. |
 
 ## Build Orbit
@@ -36,7 +39,7 @@ open Orbit.xcodeproj
 
 Setup restores the [pinned VNC package](Packages/rootshell-vnc/UPSTREAM), applies [Orbit's changes](Packages/rootshell-vnc/Orbit.patch) and renders missing [device illustrations](Art/Illustrations) locally. It preserves existing artwork.
 
-Select **Orbit** in Xcode and run it on a simulator. For a physical device, choose your development team for both **Orbit** and **OrbitWidget**. If you need your own bundle identifiers, append `.widget` to the app identifier for the extension.
+Select **Orbit** in Xcode for iPhone or iPad, or **OrbitWatch** for a paired Watch simulator. Install the watchOS SDK for the embedded companion, which targets watchOS 11 or later. For a physical device, choose your development team for **Orbit**, **OrbitWidget** and **OrbitWatch**. If you change the app bundle identifier, update the widget and watch identifiers, the Watch companion identifier and the shared widget Keychain group together.
 
 ## Connect a computer
 

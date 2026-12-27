@@ -8,14 +8,23 @@ import rootshellVNC
 extension Session {
     func handle(_ event: SSHConnection.Event, from connection: SSHConnection, host: String) {
         switch event {
+        case .progress(let step): diagnostics.advance(step, on: route)
         case .verify(let fingerprint, let promise):
+            diagnostics.advance(.identity, on: route)
             do {
+                if let transfer = request.continuation,
+                   (!transfer.matches(mac) || transfer.identity != SessionBookmark.identity(fingerprint, account)) {
+                    promise.fail(CancellationError())
+                    failed("This account or host no longer matches the Handoff request.", stop: true)
+                    return
+                }
                 if let pinned = try Vault.read(mac.pinID) {
                     guard pinned == fingerprint else {
                         promise.fail(CancellationError())
                         failed("SSH host key changed. Verify the Mac before resetting trust in Edit Mac.", stop: true)
                         return
                     }
+                    diagnostics.advance(.login, on: route)
                     promise.succeed(())
                     if phase == .dialing { armTimeout(seconds: 14) }
                 } else {
@@ -28,6 +37,7 @@ extension Session {
                 failed(error.localizedDescription, stop: true)
             }
         case .screen(let tunnel):
+            diagnostics.advance(.screen, on: route)
             armTimeout(seconds: 16)
             openDesktop(host: host, tunnel: tunnel)
         case .workspaceReady(let parent):
@@ -41,6 +51,9 @@ extension Session {
                     tools = DeviceTools(connection: connection, port: mac.screenPort)
                     tools?.refresh()
                 }
+            }
+            if let incoming = request.continuation?.workspace, !reconnecting {
+                workspaces?.requestResume(incoming)
             }
             workspaces?.connect(connection, username: username)
         case .setupEnded(let code): finishInstallation(code)
@@ -86,6 +99,7 @@ extension Session {
         do {
             try Vault.write(fingerprint, to: mac.pinID)
             phase = .dialing
+            diagnostics.advance(.login, on: route)
             hostDecision = nil
             armTimeout(seconds: 14)
             promise.succeed(())
@@ -93,6 +107,7 @@ extension Session {
     }
 
     func failed(_ reason: String, stop: Bool = false) {
+        diagnostics.fail(on: route)
         if let route { routeFailures[route] = reason }
         let wasOnline = phase == .connected
         let wasTunnelSetup = service == .desktop && mac.screenLogin == .mac && tunneled &&
@@ -111,6 +126,7 @@ extension Session {
     }
 
     func stopAttempt(keepOutput: Bool = false) {
+        project.stop()
         remoteKeys.finish(cancel: true)
         deadline?.cancel()
         dial?.cancel()

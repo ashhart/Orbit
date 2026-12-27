@@ -87,6 +87,7 @@ final class SSHEvents: ChannelInboundHandler {
             return
         }
         authenticated = true
+        send(.progress(.channel))
         if workspaces { send(.workspaceReady(context.channel)); return }
         do {
             let ssh = try context.pipeline.syncOperations.handler(type: NIOSSHHandler.self)

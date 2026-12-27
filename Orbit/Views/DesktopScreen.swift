@@ -15,6 +15,8 @@ struct DesktopScreen: View {
 
     @State private var showInspector = false
     @State var edits = false
+    @State var preference = ShortcutProfile.auto
+    @State var detected = ShortcutProfile.standard
     @State private var showControls = false
     @State private var showSessions = false
     @State var padOnly = false
@@ -75,6 +77,14 @@ struct DesktopScreen: View {
             }
         }
         .onDisappear { model.remoteKeys.finish(cancel: true) }
+        .onChange(of: model.project.tab, initial: true) { previous, current in
+            if current != nil {
+                edits = false
+                keyboard.softwareKeyboardRequested = false
+                keyboard.release()
+                if padOnly { setPad(false) }
+            } else if previous != nil && live { keyboard.capture() }
+        }
         .onChange(of: showControls) {
             if !showControls && live { keyboard.capture() }
         }
@@ -83,6 +93,16 @@ struct DesktopScreen: View {
         }
         .onChange(of: input.controlOption ?? macControls, initial: true) { _, value in
             keyboard.controlOptionAsCommand = value
+        }
+        .task(id: edits && preference == .auto) { if edits { await detectProfile() } }
+        .task(id: keyboard.softwareKeyboardRequested) {
+            if keyboard.softwareKeyboardRequested { await detectProfile() }
+        }
+        .onChange(of: activeProfile) {
+            if keyboard.softwareKeyboardRequested {
+                keyboard.inputViews = .init(accessory: SessionKeyboard.desktop(capture: keyboard, client: client,
+                    mac: macControls, profile: activeProfile))
+            }
         }
         .onChange(of: keyboard.controlOptionAsCommand) { _, enabled in
             if live && enabled != (input.controlOption ?? macControls) {

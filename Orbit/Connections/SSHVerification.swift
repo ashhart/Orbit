@@ -28,6 +28,7 @@ final class SSHCheck {
                 return
             }
             switch event {
+            case .progress: break
             case .verify(let fingerprint, let response):
                 response.fail(CancellationError())
                 do {
@@ -88,6 +89,7 @@ final class DeviceKeyVerifier {
                 return
             }
             switch event {
+            case .progress: break
             case .verify(let fingerprint, let response):
                 if fingerprint == pin { response.succeed(()) }
                 else {

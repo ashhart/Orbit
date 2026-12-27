@@ -17,8 +17,14 @@ struct ConnectionTile<Actions: View>: View {
     private var hardwareTile: Bool { showIcons && !previews.contains(mac.id) }
 
     @Environment(\.accessibilityReduceMotion) private var reduced
-    @State private var reachable: Bool?
-    private var online: Bool? { connected ? true : reachable }
+    private var online: Bool? {
+        if connected { return true }
+        switch StatusCenter.shared.reading(mac.id)?.presence(at: .now) {
+        case .online: return true
+        case .offline: return false
+        default: return nil
+        }
+    }
     private var stateLabel: String {
         guard let online else { return "Checking connection" }
         return online ? "Reachable" : "Not responding"
@@ -49,13 +55,7 @@ struct ConnectionTile<Actions: View>: View {
             }
         }
         .task(id: StatusKey(mac: mac, poll: monitor && !connected)) {
-            guard monitor, !connected else { reachable = nil; return }
-            while !Task.isCancelled {
-                let result = await DeviceReachability.canReach(mac)
-                guard !Task.isCancelled else { return }
-                reachable = result
-                do { try await Task.sleep(for: .seconds(60)) } catch { return }
-            }
+            if monitor && !connected { await StatusCenter.shared.monitor(mac) }
         }
     }
 

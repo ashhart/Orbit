@@ -109,7 +109,21 @@ struct DeviceToolsView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        VStack(spacing: 0) {
+            HStack {
+                DeviceBackButton(action: session.disconnect)
+                    .accessibilityHint("Ends this Device Tools connection.")
+                Spacer()
+                Text("Device Tools").font(.headline).accessibilityAddTraits(.isHeader)
+                Spacer()
+                Button(action: tools.refresh) {
+                    Image(systemName: "arrow.clockwise").font(.body.weight(.semibold))
+                        .frame(width: 44, height: 44).orbitGlass(Circle(), interactive: true)
+                        .frame(width: 48, height: 48).contentShape(Rectangle())
+                }
+                .buttonStyle(OrbitPress()).accessibilityLabel("Refresh services").disabled(tools.busy)
+            }
+            .padding(.horizontal, 14).padding(.vertical, 4)
             List {
                 Section {
                     HStack(spacing: 12) {
@@ -126,9 +140,9 @@ struct DeviceToolsView: View {
                             .accessibilityIdentifier("screenStatus")
                     }
                     if let progress = tools.progress { ProgressView(progress) }
-                    if let message = tools.message { Text(message).font(.subheadline).foregroundStyle(.secondary) }
                     if tools.installing { ProgressView("Opening setup terminal…") }
                 }
+                LiveDeviceActivity(session: session)
                 if let status = tools.status {
                     if status.linux {
                         Section {
@@ -185,17 +199,18 @@ struct DeviceToolsView: View {
                 }
             }
             .disabled(tools.busy)
-            .scrollContentBackground(.hidden).background { OrbitBackdrop(quiet: true) }
-            .navigationTitle("Device Tools").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(action: session.disconnect) { Image(systemName: "xmark") }.accessibilityLabel("Disconnect")
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: tools.refresh) { Image(systemName: "arrow.clockwise") }
-                        .accessibilityLabel("Refresh services").disabled(tools.busy)
+            .safeAreaInset(edge: .bottom) {
+                if let message = tools.message {
+                    Text(message).font(.subheadline.weight(.medium))
+                        .padding(.horizontal, 18).padding(.vertical, 12)
+                        .orbitGlass(Capsule()).padding(.horizontal, 12).padding(.bottom, 8)
+                        .task(id: message) {
+                            do { try await Task.sleep(for: .seconds(5)) } catch { return }
+                            if tools.message == message { tools.message = nil }
+                        }
                 }
             }
+            .scrollContentBackground(.hidden)
             .alert(item: $confirm) { action in
                 let go = {
                     switch action {
@@ -213,7 +228,9 @@ struct DeviceToolsView: View {
                              secondaryButton: .cancel())
             }
             .problem($tools.error)
-        }.tint(.action)
+        }
+        .tint(.action)
+        .accessibilityAction(.escape, session.disconnect)
     }
 }
 

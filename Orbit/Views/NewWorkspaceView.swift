@@ -8,6 +8,7 @@ struct NewWorkspaceView: View {
     let kind: WorkspaceKind
     let allowNative: Bool
     @State private var useNative = false
+    @State private var track = false
     private var nativeAgent: Bool { allowNative && (useNative || board.inventory?.hasTmux != true) }
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
@@ -42,6 +43,13 @@ struct NewWorkspaceView: View {
                     Text("Use ~ for your home folder, or enter a path such as ~/Projects.")
                 }
                 if kind == .agent {
+                    if !nativeAgent {
+                        Section {
+                            Toggle("Agent alerts", isOn: $track).accessibilityIdentifier("agentAlerts")
+                        } footer: {
+                            Text("Adds a status-only OMP extension to this workspace. Orbit will tell you when a turn ends or needs input.")
+                        }
+                    }
                     Section {
                         LabeledContent("Model") {
                             TextField("Host default", text: $model)
@@ -107,7 +115,10 @@ struct NewWorkspaceView: View {
             let launch = try AgentLaunch(surface: nativeAgent ? .ternDesktop : (board.inventory?.hasTern == true ? .ternPlain : .terminal),
                                          directory: folder.trim, model: model.trim, handoff: handoff.trim, resume: continuation)
             if nativeAgent { board.startInTern(launch) }
-            else { board.create(name: title, kind: kind, plan: launch) }
+            else {
+                if track { JobInbox.shared.requestPermission() }
+                board.create(name: title, kind: kind, plan: launch, track: track)
+            }
             dismiss()
         } catch LaunchError.invalidDirectory { error = WorkspaceError.invalidDirectory.localizedDescription }
         catch LaunchError.invalidIdentifier { error = "Enter a session ID using letters, digits, hyphens or underscores." }

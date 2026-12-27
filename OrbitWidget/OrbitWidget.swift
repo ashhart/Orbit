@@ -92,6 +92,13 @@ private struct FavoriteWidgetView: View {
 }
 
 @main
+struct OrbitWidgets: WidgetBundle {
+    var body: some Widget {
+        OrbitStatusWidget()
+        OrbitWidget()
+    }
+}
+
 struct OrbitWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "OrbitFavorite", provider: FavoriteProvider()) { _ in

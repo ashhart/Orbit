@@ -8,7 +8,8 @@ extension HomeView {
         current.wallpaper = library.artwork(for: request.mac).rawValue
         let service: Service = request.service == .desktop && !current.offersScreen ? .tools : request.service
         let model = Session(Launch(mac: current, service: service, only: request.only,
-                                   observe: request.observe, openOMP: request.openOMP))
+                                   observe: request.observe, openOMP: request.openOMP,
+                                   panel: request.panel, continuation: request.continuation))
         model.onSwitch = { [weak model] service in
             guard let model, active?.id == model.id else { return }
             guard let current = library.macs.first(where: { $0.id == request.mac.id }) else { return }

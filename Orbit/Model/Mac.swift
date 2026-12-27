@@ -183,4 +183,6 @@ struct Launch: Identifiable {
     var only: Route? = nil
     var observe: Bool? = nil
     var openOMP = false
+    var panel: ProjectTab?
+    var continuation: SessionBookmark?
 }

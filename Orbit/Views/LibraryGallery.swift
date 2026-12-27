@@ -97,10 +97,11 @@ struct GallerySurface: View {
 }
 
 enum LibraryPage: Hashable {
-    case library, nearby, sessions, search, local, tailscale
+    case library, activity, nearby, sessions, search, local, tailscale
     var title: String {
         switch self {
         case .library: "Connections"
+        case .activity: "Activity"
         case .nearby: "Nearby"
         case .sessions: "Sessions"
         case .search: "Search"
@@ -111,6 +112,7 @@ enum LibraryPage: Hashable {
     var icon: String {
         switch self {
         case .library: "square.grid.2x2"
+        case .activity: "waveform.path.ecg"
         case .nearby: "dot.radiowaves.left.and.right"
         case .sessions: "rectangle.stack"
         case .search: "magnifyingglass"

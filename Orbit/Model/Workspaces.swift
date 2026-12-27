@@ -13,6 +13,7 @@ struct Workspace: Identifiable, Codable, Equatable {
     let kind: WorkspaceKind
     let directory: String
     let username: String
+    var monitored: Bool?
     var target: AgentWorkspace { AgentWorkspace(id: id) }
 }
 
@@ -58,6 +59,9 @@ final class Workspaces {
     var modelError: String?
     @ObservationIgnored private var pending: Task<Void, Never>?
     @ObservationIgnored private var resumeID: UUID?
+    @ObservationIgnored private var incoming: ProjectReference?
+
+    func requestResume(_ reference: ProjectReference) { incoming = reference }
     @ObservationIgnored var showScreen: () -> Void = {}
     @ObservationIgnored var interactive = true
 
@@ -117,7 +121,20 @@ final class Workspaces {
             let result = try await connection.run(.inventory)
             guard let self, let status = WorkspaceInventory(result) else { throw WorkspaceError.noTools }
             try self.reloadRecords()
+            for item in self.records where item.monitored == true {
+                JobInbox.shared.follow(item.id, on: self.book.macID, via: connection)
+            }
             self.inventory = status
+            if let item = self.incoming, self.interactive {
+                self.incoming = nil
+                guard status.live.contains(item.id) else { throw WorkspaceError.missing }
+                if !self.records.contains(where: { $0.id == item.id }) {
+                    try self.book.save(Workspace(id: item.id, name: "Continued " + item.kind.rawValue,
+                                                 kind: item.kind, directory: "~", username: self.username))
+                    try self.reloadRecords()
+                }
+                self.resumeID = item.id
+            }
             if let resumeID = self.resumeID, self.interactive {
                 self.resumeID = nil
                 if let previous = self.records.first(where: { $0.id == resumeID }), self.isRunning(previous) {
@@ -150,23 +167,38 @@ final class Workspaces {
     }
 
     /// Save the UUID before sending the creation request.
-    func create(name: String, kind: WorkspaceKind, plan: AgentLaunch) {
+    func create(name: String, kind: WorkspaceKind, plan: AgentLaunch, track: Bool = false, request: AgentInput? = nil, test: ProjectTest? = nil) {
         guard let inventory, inventory.hasTmux, !name.trim.isEmpty, name.trim.count <= 80 else { return }
         if kind == .agent && !inventory.hasOMP { message = "Install Oh My Pi on this host first."; return }
-        let workspace = Workspace(name: name.trim, kind: kind, directory: plan.directory, username: username)
-        let operation: WorkspaceCommand = kind == .agent ? .createAgent(workspace.target, plan) :
-            .createShell(workspace.target, directory: plan.directory)
+        let tracked = kind == .agent && (track || request != nil)
+        let workspace = Workspace(name: name.trim, kind: kind, directory: plan.directory, username: username,
+                                  monitored: track ? true : nil)
+        let operation: WorkspaceCommand
+        if let test {
+            operation = .tests(workspace.target, host: book.macID, directory: plan.directory, test, alerts: track)
+        } else if tracked {
+            operation = .monitored(workspace.target, plan, screenshot: request != nil)
+        } else {
+            operation = kind == .agent ? .createAgent(workspace.target, plan) : .createShell(workspace.target, directory: plan.directory)
+        }
         perform(.starting) { [weak self] connection in
             guard let self else { return }
+            if tracked {
+                try await AgentInput.stage(request, workspace: workspace.id, computer: self.book.macID, alerts: track, over: connection)
+                try Task.checkCancellation()
+                guard self.interactive else { throw CancellationError() }
+            }
             try self.book.save(workspace)
             try self.reloadRecords()
             self.resumeID = workspace.id
+            if track { JobInbox.shared.follow(workspace.id, on: self.book.macID, via: connection) }
             do {
                 _ = try await connection.run(operation)
             } catch let error as WorkspaceError {
                 // Keep uncertain launches available for reattachment.
                 if case .failed = error {
                     self.resumeID = nil
+                    if tracked { JobInbox.shared.stop(workspace.id) }
                     try self.book.forget(workspace.id)
                     try self.reloadRecords()
                 }
@@ -217,6 +249,7 @@ final class Workspaces {
         do {
             if resumeID == record.id { resumeID = nil }
             try book.forget(record.id)
+            JobInbox.shared.stop(record.id)
             try reloadRecords()
         } catch { message = error.localizedDescription }
     }

@@ -1,5 +1,23 @@
 import SwiftUI
 
+struct DeviceBackButton: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "chevron.backward")
+                .font(.system(size: 18, weight: .semibold))
+                .frame(width: 44, height: 44)
+                .background(Color.surface.opacity(0.66), in: Circle())
+                .orbitGlass(Circle(), interactive: true)
+                .frame(width: 48, height: 48).contentShape(Rectangle())
+        }
+        .buttonStyle(OrbitPress())
+        .accessibilityLabel("Back to devices")
+        .keyboardShortcut(.cancelAction)
+    }
+}
+
 struct ConnectionSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -8,22 +26,18 @@ struct ConnectionSheet: View {
     @Environment(\.colorScheme) private var scheme
     let mac: Mac
     let wallpaper: Wallpaper
+    let activeSSH: SSHConnection?
     let launch: (Launch) -> Void
     @State private var route: Route?
     @Namespace private var selection
 
-    init(mac: Mac, wallpaper: Wallpaper, initialRoute: Route? = nil, launch: @escaping (Launch) -> Void) {
+    init(mac: Mac, wallpaper: Wallpaper, activeSSH: SSHConnection? = nil,
+         initialRoute: Route? = nil, launch: @escaping (Launch) -> Void) {
         self.mac = mac
         self.wallpaper = wallpaper
+        self.activeSSH = activeSSH
         self.launch = launch
         _route = State(initialValue: initialRoute)
-    }
-
-    private var compactHeight: CGFloat {
-        var height: CGFloat = 744
-        if mac.routes().count == 1 { height -= 94 }
-        if mac.username.isEmpty { height -= 22 }
-        return height
     }
 
     var body: some View {
@@ -36,10 +50,26 @@ struct ConnectionSheet: View {
                 if !mac.username.isEmpty {
                     Text(mac.username).font(.subheadline).foregroundStyle(.secondary).padding(.top, 2)
                 }
-
+                ComputerStatus(mac: mac, activeSSH: activeSSH) {
+                    launch(Launch(mac: mac, service: .tools, only: route))
+                }.padding(.top, 16)
                 VStack(spacing: 0) {
                     if mac.offersScreen { action("Screen Sharing", .desktop) }
                     else { action("Set Up Screen", .tools) }
+                    if mac.offersScreen && mac.options.tunnel {
+                        Divider().padding(.leading, 68)
+                        Button {
+                            launch(Launch(mac: mac, service: .desktop, only: route, observe: false, panel: .terminal))
+                        } label: {
+                            HStack(spacing: 13) {
+                                Image(systemName: "rectangle.split.2x1.fill").foregroundStyle(.white)
+                                    .frame(width: 38, height: 38).background(Color.indigo.gradient, in: RoundedRectangle(cornerRadius: 10))
+                                Text("Split workspace").font(.body.weight(.medium))
+                                Spacer()
+                                Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary)
+                            }.padding(.horizontal, 16).frame(minHeight: 58).contentShape(Rectangle())
+                        }.buttonStyle(OrbitPress()).accessibilityIdentifier("openProject")
+                    }
                     Divider().padding(.leading, 68)
                     action("SSH", .terminal)
                     Divider().padding(.leading, 68)
@@ -52,7 +82,7 @@ struct ConnectionSheet: View {
                         action("Device Tools", .tools)
                     }
                 }
-                .padding(.vertical, 3).orbitPanel(26).padding(.top, 20)
+                .padding(.vertical, 3).orbitPanel(26).padding(.top, 12)
                 .padding(.bottom, 16)
                 VStack(spacing: 0) {
                     if mac.routes().count > 1 {
@@ -75,10 +105,12 @@ struct ConnectionSheet: View {
                     Label("Direct screen · \((route ?? mac.routes().first ?? mac.preferred).rawValue) only", systemImage: "exclamationmark.shield")
                         .font(.footnote).foregroundStyle(.primary).padding(.top, 14)
                 }
-            }.padding(.horizontal, 20).padding(.top, 22).padding(.bottom, 18)
+            }.padding(.horizontal, 20).padding(.bottom, 18)
                 .frame(maxWidth: 480).frame(maxWidth: .infinity)
         }
         .scrollBounceBehavior(.basedOnSize)
+        .modifier(GalleryFade(enabled: true))
+        .padding(.top, 60)
         .background {
             Color.sky.opacity(opaque ? 1 : 0.74).ignoresSafeArea()
             if !opaque {
@@ -88,17 +120,13 @@ struct ConnectionSheet: View {
                     .ignoresSafeArea()
             }
         }
-        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(compactHeight), .large])
+        // A second detent lets an upward scroll dismiss the zoomed sheet on iPhone.
+        .presentationDetents([.large])
         .presentationDragIndicator(.visible)
-        .overlay(alignment: .topTrailing) {
-            Button { dismiss() } label: {
-                Image(systemName: "xmark").font(.system(size: 16, weight: .semibold))
-                    .frame(width: 40, height: 40)
-                    .background(Color.surface.opacity(0.66), in: Circle())
-                    .orbitGlass(Circle(), interactive: true)
-                    .frame(width: 48, height: 48).contentShape(Circle())
-            }.buttonStyle(OrbitPress()).padding(12).accessibilityLabel("Close")
+        .overlay(alignment: .topLeading) {
+            DeviceBackButton { dismiss() }.padding(12)
         }
+        .accessibilityAction(.escape) { dismiss() }
         .toolbar(.hidden, for: .navigationBar)
     }
 

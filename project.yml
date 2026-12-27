@@ -2,6 +2,7 @@ name: Orbit
 options:
   deploymentTarget:
     iOS: "18.0"
+    watchOS: "11.0"
   createIntermediateGroups: true
   groupSortPosition: top
   generateEmptyDirectories: true
@@ -30,13 +31,18 @@ settings:
     CODE_SIGN_STYLE: Automatic
     TARGETED_DEVICE_FAMILY: "1,2"
     MARKETING_VERSION: 1.0
-    CURRENT_PROJECT_VERSION: 12
+    CURRENT_PROJECT_VERSION: 16
 targets:
   Orbit:
     type: application
     platform: iOS
     sources:
       - Orbit
+      - Shared
+      - path: Monitoring/sample.sh
+        buildPhase: resources
+      - path: Monitoring/orbit-events.mjs
+        buildPhase: resources
       - path: Art/AppIcon.icon
         type: file
         buildPhase: resources
@@ -55,6 +61,8 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/MacIcons
     dependencies:
       - package: HarborBridge
+      - target: OrbitWatch
+        embed: true
       - target: OrbitWidget
         embed: true
       - package: rootshell-vnc
@@ -73,6 +81,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.orbit.macremote
+        ORBIT_PUSH: "NO"
+        ORBIT_SIGNING_NO: Orbit/Orbit.entitlements
+        ORBIT_SIGNING_YES: Signing/OrbitPush.entitlements
+        CODE_SIGN_ENTITLEMENTS: "$(ORBIT_SIGNING_$(ORBIT_PUSH))"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "OrbitNight OrbitLagoon"
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
@@ -81,11 +93,14 @@ targets:
     info:
       path: Orbit/Info.plist
       properties:
+        OrbitStatusGroup: "$(AppIdentifierPrefix)app.orbit.macremote.status"
         UIApplicationSceneManifest:
           UIApplicationSupportsMultipleScenes: true
           UISceneConfigurations: {}
         NSLocalNetworkUsageDescription: Orbit uses your local network to find and connect to Macs you choose.
         NSFaceIDUsageDescription: Unlock saved logins and protect your remote sessions.
+        OrbitPush: "$(ORBIT_PUSH)"
+        NSUserActivityTypes: [app.orbit.macremote.continue]
         CFBundleURLTypes:
           - CFBundleURLName: app.orbit.macremote
             CFBundleURLSchemes: [orbit]
@@ -96,19 +111,52 @@ targets:
         NSBonjourServices: ["_rfb._tcp", "_ssh._tcp"]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  OrbitWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - OrbitWatch
+      - Shared/Measurements.swift
+      - Shared/WatchSnapshot.swift
+      - Shared/JobEvent.swift
+      - Shared/WatchFixture.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.orbit.macremote.watchkitapp
+        TARGETED_DEVICE_FAMILY: "4"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SKIP_INSTALL: YES
+    info:
+      path: OrbitWatch/Info.plist
+      properties:
+        CFBundleDisplayName: Orbit
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: app.orbit.macremote
+  OrbitWatchUITests:
+    type: bundle.ui-testing
+    platform: watchOS
+    sources: [OrbitWatchUITests]
+    dependencies:
+      - target: OrbitWatch
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.orbit.macremote.watchuitests
+        TARGETED_DEVICE_FAMILY: "4"
   OrbitWidget:
     type: app-extension
     platform: iOS
-    sources: [OrbitWidget, Orbit/Assets.xcassets]
+    sources: [OrbitWidget, Shared, Orbit/Assets.xcassets]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.orbit.macremote.widget
+        CODE_SIGN_ENTITLEMENTS: OrbitWidget/OrbitWidget.entitlements
         SKIP_INSTALL: YES
         APPLICATION_EXTENSION_API_ONLY: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: ""
     info:
       path: OrbitWidget/Info.plist
       properties:
+        OrbitStatusGroup: "$(AppIdentifierPrefix)app.orbit.macremote.status"
         CFBundleDisplayName: Orbit
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
@@ -131,6 +179,13 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: app.orbit.macremote.uitests
 schemes:
+  OrbitWatch:
+    build:
+      targets:
+        OrbitWatch: all
+    test:
+      targets:
+        - OrbitWatchUITests
   Orbit:
     build:
       targets:

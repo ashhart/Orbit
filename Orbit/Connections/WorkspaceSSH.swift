@@ -48,12 +48,25 @@ final class WorkspaceExec: ChannelInboundHandler {
     }
 
     static func execute(_ operation: WorkspaceCommand, over parent: Channel) async throws -> Data {
-        let request = try operation.script()
+        try await execute(operation.script(), limit: operation.limit, seconds: operation.timeoutSeconds, over: parent)
+    }
+
+    static func metrics(over parent: Channel) async throws -> MachineMetrics {
+        guard let file = Bundle.main.url(forResource: "sample", withExtension: "sh") else { throw WorkspaceError.unavailable }
+        let script = try String(contentsOf: file, encoding: .utf8)
+        let quoted = script.replacingOccurrences(of: "'", with: "'\\''")
+        let response = try await execute("/bin/sh -c '\(quoted)'", limit: 4096, seconds: 10, over: parent)
+        let result = try JSONDecoder().decode(MachineMetrics.self, from: response)
+        guard result.valid else { throw WorkspaceError.unavailable }
+        return result
+    }
+
+    private static func execute(_ request: String, limit: Int, seconds: Int64, over parent: Channel) async throws -> Data {
         let eventLoop = parent.eventLoop
         let promise = eventLoop.makePromise(of: Data.self)
         eventLoop.execute {
-            let handler = WorkspaceExec(request, limit: operation.limit, promise: promise)
-            let timeout = eventLoop.scheduleTask(in: .seconds(operation.timeoutSeconds)) {
+            let handler = WorkspaceExec(request, limit: limit, promise: promise)
+            let timeout = eventLoop.scheduleTask(in: .seconds(seconds)) {
                 handler.finish(.failure(WorkspaceError.timeout))
             }
             promise.futureResult.whenComplete { _ in timeout.cancel() }

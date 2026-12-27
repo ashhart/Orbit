@@ -89,6 +89,18 @@ public struct AgentWorkspace: Identifiable, Hashable, Sendable {
             + base + "new-session -d -s " + Shell.quote(name) + " -n omp " + Shell.words(launch.arguments)
     }
 
+    public func tracked(_ plan: AgentLaunch, screenshot: Bool) throws -> String {
+        guard plan.surface != .ternDesktop else { throw LaunchError.desktopRequiresWindow }
+        let folder = "\"$HOME/.orbit-job-" + id.uuidString.lowercased() + "/"
+        let hook = "--extension " + folder + "events.mjs\""
+        let inputs = screenshot ? " @" + folder + "request.md\" @" + folder + "screen.jpg\" 'Follow the attached request.'" : ""
+        let prefix = plan.surface == .terminal ? 1 : 3
+        let command = Shell.words(Array(plan.arguments.prefix(prefix))) + " " + hook
+        let options = Shell.words(Array(plan.arguments.dropFirst(prefix)))
+        return Shell.pathSetup + "cd " + Shell.path(plan.directory) + " && " + base
+            + "new-session -d -s " + Shell.quote(name) + " -n omp " + command + " " + options + inputs
+    }
+
     public func createShell(directory: String) throws -> String {
         let plan = try AgentLaunch(directory: directory)
         return Shell.pathSetup + "cd " + Shell.path(plan.directory) + " && "
@@ -99,7 +111,7 @@ public struct AgentWorkspace: Identifiable, Hashable, Sendable {
 }
 
 /// Preserve the remote login’s PATH order before appending fallback directories.
-private enum Shell {
+enum Shell {
     static let pathSetup = #"export PATH="$PATH:$HOME/.local/bin:$HOME/bin:$HOME/.bun/bin:/opt/homebrew/bin:/usr/local/bin:/Applications/Tern.app/Contents/MacOS:$HOME/Applications/Tern.app/Contents/MacOS:$HOME/Library/Application Support/Tern/omp/bin"; "#
 
     static func quote(_ value: String) -> String {
@@ -189,6 +201,9 @@ public enum WorkspaceTool: String, Identifiable, Sendable, CaseIterable {
 /// Build one command for a verified workspace channel.
 public enum WorkspaceCommand: Sendable {
     case inventory
+    case monitored(AgentWorkspace, AgentLaunch, screenshot: Bool)
+    case events([UUID])
+    case tests(AgentWorkspace, host: UUID, directory: String, ProjectTest, alerts: Bool = true)
     case device(DeviceAction)
     case install(WorkspaceTool)
     case models
@@ -219,6 +234,15 @@ public enum WorkspaceCommand: Sendable {
             return try "/bin/sh -c " + Shell.quote(action.body)
         case .install(let tool):
             return "/bin/sh -c " + Shell.quote(tool.installation)
+        case .monitored(let workspace, let plan, let image):
+            return try workspace.tracked(plan, screenshot: image)
+        case .tests(let workspace, let host, let directory, let suite, let alerts):
+            return try suite.launch(workspace, host: host, directory: directory, alerts: alerts)
+        case .events(let jobs):
+            guard !jobs.isEmpty, jobs.count <= 64 else { throw LaunchError.invalidIdentifier }
+            let ids = jobs.map { $0.uuidString.lowercased() }.joined(separator: " ")
+            let body = "for id in " + ids + #"; do f="$HOME/.orbit-job-$id/status.json"; if [ -f "$f" ]; then head -c 512 "$f"; echo; fi; done"#
+            return "/bin/sh -c " + Shell.quote(body)
         case .inventory:
             // Inspect only the Orbit-owned tmux namespace. Never read pane contents.
             return Shell.pathSetup + """

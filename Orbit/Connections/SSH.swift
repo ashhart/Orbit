@@ -10,6 +10,7 @@ import Observation
 @MainActor
 final class SSHConnection {
     enum Event {
+        case progress(ConnectionStep)
         case verify(String, EventLoopPromise<Void>)
         case authenticationFailed(String)
         case ready(Channel)
@@ -25,6 +26,7 @@ final class SSHConnection {
     private var parent: Channel?
     private var shell: Channel?
     private var closed = false
+    private var borrowed = false
     private var workspaceMode = false
     private var screenMode = false
     private var attachment: UUID?
@@ -74,7 +76,9 @@ final class SSHConnection {
                     return
                 }
                 switch result {
-                case .success(let channel): self.parent = channel
+                case .success(let channel):
+                    self.parent = channel
+                    self.receive(.progress(.negotiation))
                 case .failure(let error): deliver(.failed(SSHFailure.explain(error, port: port)))
                 }
             }
@@ -92,6 +96,20 @@ final class SSHConnection {
         return MacScreenLock.lockedSession(in: data, username: username)
     }
 
+    func workspaceChannel() throws -> (SSHConnection, Channel) {
+        guard screenMode, !closed, let parent, parent.isActive else { throw WorkspaceError.unavailable }
+        let child = SSHConnection()
+        child.parent = parent
+        child.borrowed = true
+        child.workspaceMode = true
+        return (child, parent)
+    }
+
+    func fileChannel() async throws -> SFTP {
+        guard workspaceMode, !closed, let parent, parent.isActive else { throw WorkspaceError.unavailable }
+        return try await SFTP.connect(parent)
+    }
+
     // Reuse the verified screen tunnel’s parent channel for the Tern request.
     func focusTern() async throws {
         guard screenMode, !closed, let parent, parent.isActive else { throw WorkspaceError.unavailable }
@@ -105,6 +123,20 @@ final class SSHConnection {
         _ = try await WorkspaceExec.execute(.install(.tern), over: parent)
         try Task.checkCancellation()
         guard !closed, self.parent === parent else { throw CancellationError() }
+    }
+
+    func shortcutProfile() async throws -> ShortcutProfile {
+        guard screenMode, !closed, let parent, parent.isActive else { return .standard }
+        let result = try await WorkspaceExec.execute(.device(.frontApp), over: parent)
+        return ShortcutProfile(rawValue: String(decoding: result, as: UTF8.self).trim) ?? .standard
+    }
+
+    func metrics() async throws -> MachineMetrics {
+        guard !closed, let parent, parent.isActive else { throw WorkspaceError.unavailable }
+        let values = try await WorkspaceExec.metrics(over: parent)
+        try Task.checkCancellation()
+        guard !closed, parent.isActive else { throw WorkspaceError.unavailable }
+        return values
     }
 
     func run(_ command: WorkspaceCommand) async throws -> Data {
@@ -200,7 +232,7 @@ final class SSHConnection {
     func close() {
         closed = true
         detach()
-        parent?.close(promise: nil)
+        if !borrowed { parent?.close(promise: nil) }
         shell = nil
         parent = nil
     }

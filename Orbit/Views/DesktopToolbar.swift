@@ -16,6 +16,7 @@ extension DesktopScreen {
 
     private func remoteDesktop(hudEdges: Edge.Set) -> some View {
         RemoteDesktopView(session: client, keyboardCapture: keyboard, isFullScreen: true,
+                          keyboardAvoidanceMode: model.project.tab == nil ? .automatic : .hostManaged,
                           hudSafeAreaEdges: hudEdges,
                           clipboardSynchronizer: model.clipboard, initialPointerMode: trackpad ? .trackpad : .direct,
                           pointerSpeed: model.options.pointerSpeed,
@@ -63,6 +64,8 @@ extension DesktopScreen {
                 if edits {
                     VStack(spacing: 0) {
                         if macControls {
+                            appRow
+                            Divider().overlay(.white.opacity(0.1)).padding(.horizontal, 12)
                             macRow
                             Divider().overlay(.white.opacity(0.1)).padding(.horizontal, 12)
                         }
@@ -80,7 +83,7 @@ extension DesktopScreen {
                 keyboard.supplementalModifiers = []
                 if !visible { keyboard.onSupplementalModifiersConsumed = nil }
                 keyboard.inputViews = .init(accessory: visible
-                    ? SessionKeyboard.desktop(capture: keyboard, client: client, mac: macControls) : nil)
+                    ? SessionKeyboard.desktop(capture: keyboard, client: client, mac: macControls, profile: activeProfile) : nil)
             }
     }
 
@@ -89,6 +92,12 @@ extension DesktopScreen {
             Button(action: close) { icon("xmark", width) }.accessibilityLabel("Disconnect")
             Menu {
                 Text(model.mac.name)
+                if model.tunneled {
+                    Button(model.project.tab == nil ? "Split workspace" : "Full desktop", systemImage: "rectangle.split.2x1") {
+                        if model.project.tab == nil { model.project.select(.terminal, in: model) }
+                        else { model.project.hide() }
+                    }.accessibilityIdentifier("splitWorkspace")
+                }
                 Button(DesktopSizing.fit.label, systemImage: "arrow.down.right.and.arrow.up.left") {
                     setSizing(.fit)
                 }

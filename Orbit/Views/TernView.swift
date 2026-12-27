@@ -19,6 +19,7 @@ struct SSHWorkspacesView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 23) {
+                    JobList(computer: session.mac.id)
                     if let message = board.message {
                         HStack(alignment: .top, spacing: 10) {
                             Image(systemName: "exclamationmark.circle")
@@ -116,8 +117,9 @@ struct SSHWorkspacesView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(action: session.disconnect) { Image(systemName: "xmark") }
-                        .accessibilityLabel("Disconnect")
+                    if !session.embedded {
+                        Button(action: session.disconnect) { Image(systemName: "xmark") }.accessibilityLabel("Disconnect")
+                    }
                 }
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 2) {
@@ -131,7 +133,7 @@ struct SSHWorkspacesView: View {
                 ToolbarItem(placement: .topBarTrailing) {
                     Menu {
                         Button("Minimize session", systemImage: "rectangle.on.rectangle") { session.minimize() }
-                        ForEach(session.mac.routes()) { route in
+                        ForEach(session.embedded ? [] : session.mac.routes()) { route in
                             Button("Reconnect via \(route.rawValue)", systemImage: route.symbol) { selectedRoute = route }
                         }
                         Button("Browse Files", systemImage: "folder") { session.switchTo(.files) }

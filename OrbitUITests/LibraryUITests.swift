@@ -14,7 +14,7 @@ extension OrbitUITests {
         tail.tap()
         XCTAssertTrue(tail.isSelected)
         XCTAssertFalse(local.isSelected)
-        app.buttons["Close"].tap()
+        app.buttons["Back to devices"].tap()
         app.buttons["connection.MacBook Pro"].tap()
         let automatic = app.buttons["route.Automatic"]
         XCTAssertTrue(automatic.waitForExistence(timeout: 4))
@@ -80,7 +80,7 @@ extension OrbitUITests {
         app.buttons["route.Local"].tap()
         XCTAssertTrue(app.buttons["route.Local"].isSelected)
         snapshot("Connection Sheet")
-        app.buttons["Close"].tap()
+        app.buttons["Back to devices"].tap()
         app.buttons["layout"].tap()
         app.buttons["List"].tap()
         XCTAssertTrue(app.staticTexts["studio-0.ts.example"].waitForExistence(timeout: 4))

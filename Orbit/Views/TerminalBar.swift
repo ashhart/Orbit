@@ -162,7 +162,7 @@ extension TerminalScreen {
     private var options: some View {
         Menu {
             if active {
-                if session.service != .tools {
+                if session.service != .tools && !session.embedded {
                     if !session.openSessions().isEmpty {
                         Menu("Switch Sessions", systemImage: "rectangle.on.rectangle") {
                             ForEach(session.openSessions()) { target in
@@ -180,17 +180,17 @@ extension TerminalScreen {
                     Button(session.mac.usesWorkspaceTern ? "Tern workspaces" : "Open Tern on Mac", systemImage: "bird.fill") { session.switchTo(.tern) }
                     Button("SSH workspaces", systemImage: "rectangle.stack") { session.switchTo(.workspaces) }
                 } else {
-                    Button("Disconnect", systemImage: "xmark.circle", role: .destructive) { session.disconnect() }
+                    Button(session.embedded ? "Close pane" : "Disconnect", systemImage: "xmark.circle", role: .destructive) { session.disconnect() }
                 }
             }
             if active { Button("Minimize session", systemImage: "rectangle.on.rectangle") { session.minimize() } }
-            if active && session.service != .tools && !session.mac.useSSHKey && !session.keyEnabled {
+            if active && !session.embedded && session.service != .tools && !session.mac.useSSHKey && !session.keyEnabled {
                 Button("Set up SSH key", systemImage: "key") { keySetup = true }
             }
             Button("Appearance", systemImage: "textformat.size") { appearance = true }
             Button("Paste", systemImage: "doc.on.clipboard") { console.view.paste(nil) }.disabled(!active)
             Button("Scroll to bottom", systemImage: "arrow.down.to.line") { console.view.scroll(toPosition: 1) }
-            ForEach(session.mac.routes()) { route in
+            ForEach(session.embedded ? [] : session.mac.routes()) { route in
                 Button("\(session.workspaces == nil ? "New shell" : "Reattach") via \(route.rawValue)", systemImage: route.symbol) { changeRoute = route }
             }
         } label: { symbol("ellipsis", size: 18) }

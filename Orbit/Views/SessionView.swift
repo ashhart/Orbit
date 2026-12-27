@@ -37,24 +37,32 @@ struct SessionView: View {
         self.dismiss = dismiss
     }
 
-    var body: some View {
-        @Bindable var model = model
-        ZStack {
-            Color.sky.ignoresSafeArea()
+    private var securedPanes: AnyView {
+        let panes = ZStack {
+            (model.project.tab == nil ? Color.sky : Color.black).ignoresSafeArea()
             if !locked {
+                if scene == .active, model.phase == .connected, model.tools != nil, model.console == nil {
+                    OrbitBackdrop(quiet: true)
+                }
                 GeometryReader { proxy in
-                    let panes = layout(proxy)
+                    let panes = projectLayout(proxy)
                     content
+                        .padding(.bottom, model.project.tab == nil ? 0 : 1)
                         .frame(width: panes.primary.width, height: panes.primary.height)
+                        .clipped()
                         .position(x: panes.primary.midX, y: panes.primary.midY)
                     if let controls = panes.controls {
-                        companion
+                        Group {
+                            if model.project.tab != nil { ProjectPanel(session: model, desk: model.project) }
+                            else { companion }
+                        }
                             .frame(width: controls.width, height: controls.height)
+                            .clipped()
                             .position(x: controls.midX, y: controls.midY)
                     }
                 }
                 // The desktop viewer already measures keyboard overlap.
-                .ignoresSafeArea(model.phase == .connected && model.desktop != nil ? .keyboard : [])
+                .ignoresSafeArea(model.phase == .connected && model.desktop != nil && model.project.tab == nil ? .keyboard : [])
                 .ignoresSafeArea(.container, edges: sessionEdges)
                 .disabled(scene != .active)
                 .accessibilityHidden(scene != .active)
@@ -74,13 +82,19 @@ struct SessionView: View {
         }
         .background {
             GeometryReader { proxy in
-                let size = layout(proxy).primary.size
+                let size = projectLayout(proxy).primary.size
                 Color.clear.onChange(of: Viewport(size: size, scale: displayScale), initial: true) {
                     if size.width > 0 && size.height > 0 { model.viewport = (size, displayScale) }
                 }
             }.ignoresSafeArea(.keyboard)
         }
-        .tint(.action)
+        return AnyView(panes)
+    }
+
+    var body: some View {
+        @Bindable var model = model
+        securedPanes.tint(.action)
+        .sessionContinuity(model)
         .overlay {
             if model.phase == .connected, model.desktop != nil || model.console != nil {
                 DockedKeyboardBackground()
@@ -110,12 +124,14 @@ struct SessionView: View {
         .onChange(of: model.desktop?.connectionPhaseDescription) { model.desktopProgress() }
         .onChange(of: model.phase) {
             networkCheck.cancel()
+            if model.phase == .connected { StatusCenter.shared.mark(model.mac, responding: true) }
             UIApplication.shared.isIdleTimerDisabled = model.phase == .connected && keepAwake
             if model.phase == .login { user = model.username }
         }
         .onChange(of: scene) {
             if scene != .active { model.remoteKeys.finish(cancel: true) }
             if scene == .background {
+                model.project.setActive(false)
                 networkCheck.cancel()
                 resumeContext?.invalidate()
                 resumeContext = nil
@@ -138,6 +154,12 @@ struct SessionView: View {
             if !model.suspended { model.close() }
             UIApplication.shared.isIdleTimerDisabled = false
         }
+    }
+
+    private func projectLayout(_ proxy: GeometryProxy) -> SessionPanes {
+        guard let client = model.desktop, model.project.tab != nil else { return layout(proxy) }
+        let aspect = CGFloat(client.framebufferWidth) / CGFloat(max(1, client.framebufferHeight))
+        return layout(proxy).workspace(true, aspect: aspect)
     }
 
     private func close() {
@@ -163,7 +185,9 @@ struct SessionView: View {
         }
     }
 
-    @ViewBuilder private var content: some View {
+    private var content: AnyView { AnyView(sessionContent) }
+
+    @ViewBuilder private var sessionContent: some View {
         if let console = model.console, model.phase == .connected || model.phase == .ended || isTerminalLoss {
             TerminalScreen(session: model, console: console).id(ObjectIdentifier(console))
         } else if model.phase == .connected && model.directoryResponse != nil {

@@ -93,6 +93,7 @@ extension SessionView {
                         VStack(alignment: .leading, spacing: 3) {
                             Text(route.rawValue).font(.subheadline.bold())
                             Text(model.mac.address(route)).font(.caption).foregroundStyle(Color.muted)
+                            RouteDiagnosis(session: model, route: route)
                             if let reason = model.routeFailures[route], model.attempts.count > 1 {
                                 Text(reason).font(.caption).foregroundStyle(Color.muted).multilineTextAlignment(.leading)
                             }

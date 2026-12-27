@@ -90,22 +90,16 @@ private struct FolderPresence: View {
     let monitor: Bool
     let active: Bool
     let size: CGFloat
-    @State private var reachable: Bool?
+    private var presence: Presence { StatusCenter.shared.reading(mac.id)?.presence(at: .now) ?? .unknown }
     private struct Probe: Hashable { let device: Mac; let enabled: Bool }
 
     var body: some View {
-        Circle().fill(active || reachable == true ? Color.green : reachable == nil ? Color.orange : Color.gray)
+        Circle().fill(active || presence == .online ? Color.green : presence == .offline ? .gray : .orange)
             .frame(width: max(4,size), height: max(4,size))
             .overlay(Circle().stroke(.white.opacity(0.83), lineWidth: 1))
             .padding(max(3,size * 0.65)).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .task(id: Probe(device: mac, enabled: monitor && !active)) {
-                guard monitor, !active else { return }
-                while !Task.isCancelled {
-                    let answer = await DeviceReachability.canReach(mac)
-                    guard !Task.isCancelled else { return }
-                    reachable = answer
-                    do { try await Task.sleep(for: .seconds(60)) } catch { return }
-                }
+                if monitor && !active { await StatusCenter.shared.monitor(mac) }
             }
     }
 }

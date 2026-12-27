@@ -209,7 +209,7 @@ struct TerminalScreen: View {
             Button { beginTyping() } label: {
                 Image(systemName: "keyboard").font(.system(size: 19, weight: .medium)).foregroundStyle(ink)
                     .frame(width: 44, height: 44).contentShape(Rectangle())
-            }.accessibilityLabel("Keyboard")
+            }.accessibilityLabel("Keyboard").accessibilityIdentifier(session.embedded ? "projectKeyboard" : "Keyboard")
         }
         .buttonStyle(.plain).padding(.vertical, 4)
     }

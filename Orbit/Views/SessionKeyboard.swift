@@ -24,6 +24,7 @@ final class SessionKeyboard: UIInputView {
 
     private let keys: [Key]
     private let navigation: [Key]
+    private var contextKeys: [Key] = []
     private let functions: [Key]
     private enum Page { case main, extras, functions }
     private var page: Page = .main
@@ -139,7 +140,7 @@ final class SessionKeyboard: UIInputView {
         extraButtons.removeAll()
         strip.contentOffset = .zero
         if page != .main {
-            var extra = page == .functions ? functions : keys.indices.filter { !visible.contains($0) }.map { keys[$0] } + navigation
+            var extra = page == .functions ? functions : contextKeys + keys.indices.filter { !visible.contains($0) }.map { keys[$0] } + navigation
             if page == .extras && !functions.isEmpty {
                 extra.insert(Key("Function Keys", text: "fn") { [weak self] in self?.show(.functions) }, at: 0)
             }
@@ -187,7 +188,7 @@ final class SessionKeyboard: UIInputView {
 }
 
 extension SessionKeyboard {
-    static func desktop(capture: VNCKeyboardCapture, client: VNCSession, mac: Bool) -> SessionKeyboard {
+    static func desktop(capture: VNCKeyboardCapture, client: VNCSession, mac: Bool, profile: ShortcutProfile = .standard) -> SessionKeyboard {
         typealias K = KeyboardInputHandler
         let handler = K(
             sendKeyEvent: { [weak client] down, key in client?.sendKeyEvent(downFlag: down, key: key) },
@@ -225,6 +226,14 @@ extension SessionKeyboard {
             special("Left", "arrow.left", K.keysymLeft), special("Up", "arrow.up", K.keysymUp),
             special("Down", "arrow.down", K.keysymDown), special("Right", "arrow.right", K.keysymRight)
         ]
+        let contextual: [Key] = mac ? profile.keys.map { item in
+            Key(item.name, text: item.caption) { [weak capture] in
+                guard let capture, capture.softwareKeyboardRequested else { return }
+                capture.supplementalModifiers = []
+                capture.noteExternalInput()
+                handler.handleKeyTap(item.key, supplementalModifiers: item.flags)
+            }
+        } : []
         let navigation = [
             special("Home", "arrow.up.to.line", K.keysymHome), special("End", "arrow.down.to.line", K.keysymEnd),
             special("Page Up", nil, K.keysymPageUp, text: "pg↑"), special("Page Down", nil, K.keysymPageDown, text: "pg↓"),
@@ -237,6 +246,7 @@ extension SessionKeyboard {
             capture?.supplementalModifiers = []
             capture?.softwareKeyboardRequested = false
         }
+        bar.contextKeys = contextual
         capture.onSupplementalModifiersConsumed = { [weak capture, weak bar] in
             capture?.supplementalModifiers = []
             bar?.refresh()

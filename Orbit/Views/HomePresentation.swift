@@ -3,11 +3,12 @@ import CoreSpotlight
 import LocalAuthentication
 
 extension HomeView {
+    // Bound SwiftUI metadata depth at presentation roots on the phone's smaller release stack.
     var content: some View {
-        presentations(libraryRoot.blur(radius: openFolder == nil || reduced ? 0 : 6), inFolder: false)
+        presentations(AnyView(libraryRoot.blur(radius: openFolder == nil || reduced ? 0 : 6)), inFolder: false)
             .fullScreenCover(isPresented: Binding(get: { openFolder != nil }, set: { if !$0 { showFolder(nil) } })) {
                 if let folder = openFolder {
-                    presentations(folderPanel(folder).opacity(locked ? 0 : 1).accessibilityHidden(locked), inFolder: true)
+                    presentations(AnyView(folderPanel(folder).opacity(locked ? 0 : 1).accessibilityHidden(locked)), inFolder: true)
                         .presentationBackground(.clear)
                         .privateWhileInactive()
                         .zoomFromMac(reduced ? nil : folder.id, in: folderMotion)
@@ -32,8 +33,8 @@ extension HomeView {
                 set: { if (openFolder != nil) == inFolder { binding.wrappedValue = $0 } })
     }
 
-    private func presentations<Surface: View>(_ surface: Surface, inFolder: Bool) -> some View {
-        surface
+    private func presentations(_ surface: AnyView, inFolder: Bool) -> AnyView {
+        let modals = surface
         .sheet(item: scoped($panel, inFolder), onDismiss: openAfterSheet) { page in
             NavigationStack {
                 switch page {
@@ -48,6 +49,10 @@ extension HomeView {
                     }.toolbar { CloseButton() }
                 case .details(let mac):
                     ConnectionSheet(mac: mac, wallpaper: library.artwork(for: mac),
+                                    activeSSH: minimized.first {
+                                        $0.mac.sameLoginSettings(as: mac) && $0.phase == .connected &&
+                                            !$0.requiresUnlock && $0.ssh != nil
+                                    }?.ssh,
                                     initialRoute: tailnetSelection == mac.id && !mac.tailscale.isEmpty ? .tailscale : nil) { launch in
                         afterSheet = launch
                         panel = nil
@@ -56,6 +61,7 @@ extension HomeView {
                     PreviewPicker(mac: mac, library: library)
                         .presentationDetents([.height(520), .large])
                 case .settings: SettingsView(library: library)
+                case .monitoring: MonitoringSettings().toolbar { CloseButton() }
                 case .guide: GuideView().toolbar { CloseButton() }
                 }
             }.tint(.action).privateWhileInactive()
@@ -67,6 +73,7 @@ extension HomeView {
                 // Let the system keyboard follow this window, even over a dark desktop.
                 .preferredColorScheme(libraryAppearance)
         }
+        let alerts = AnyView(modals)
         .alert("Remove \(deleting?.name ?? "Mac")?", isPresented: .init(
             get: { deleting != nil && (openFolder != nil) == inFolder }, set: { if !$0 { deleting = nil } }
         ), presenting: deleting) { mac in
@@ -91,6 +98,7 @@ extension HomeView {
         }
         .problem(scoped($error, inFolder))
         .tint(.action)
+        return AnyView(alerts)
     }
 
     private func openAfterSheet() {

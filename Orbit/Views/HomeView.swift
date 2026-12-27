@@ -21,7 +21,7 @@ struct HomeView: View {
         }
     }
     func source(for sheet: Panel) -> UUID? {
-        guard !reduced, case .details(let mac) = sheet else { return nil }
+        guard !reduced, page != .activity, case .details(let mac) = sheet else { return nil }
         return mac.id
     }
     @Environment(\.colorScheme) var libraryAppearance
@@ -53,7 +53,19 @@ struct HomeView: View {
     @AppStorage("libraryOrder") var order = GalleryOrder.saved
     @AppStorage("connectionTap") var tap = ConnectionTap.choose
     @State var filter = ""
+    @AppStorage("orbitHandoff") private var handoffEnabled = true
+    @State private var handoff: SessionBookmark?
+    @State private var incoming: SessionBookmark?
+    @State private var jobContinuation = false
     @State var pending: QuickConnect?
+    @State var statusRequest: StatusLink?
+    @State private var statusWindow = UUID()
+    @AppStorage("statusWidgets") private var statusWidgets = true
+    private var canMonitor: Bool { scene == .active && !locked }
+    private func updateDirectory() {
+        guard canMonitor else { return }
+        StatusCenter.shared.update(macs: library.macs, folders: library.folders, enabled: statusWidgets)
+    }
     @State private var confirm: QuickConnect?
     @State private var inbox = ShortcutInbox.shared
     @Binding var windowRequest: QuickConnect?
@@ -88,7 +100,7 @@ struct HomeView: View {
     @State var error: String?
 
     enum Panel: Identifiable {
-        case edit(Mac), details(Mac), artwork(Mac), settings, guide, tailnet
+        case edit(Mac), details(Mac), artwork(Mac), settings, guide, tailnet, monitoring
         case folder(DeviceFolder, editing: Bool)
         var id: String {
             switch self {
@@ -98,13 +110,14 @@ struct HomeView: View {
             case .settings: "settings"
             case .guide: "guide"
             case .tailnet: "tailnet"
+            case .monitoring: "monitoring"
             case .folder(let folder, _): "group-" + folder.id.uuidString
             }
         }
     }
 
-    private var protectedContent: some View {
-        ZStack {
+    private var protectedContent: AnyView {
+        let plate = ZStack {
             content
                 .disabled(locked && active == nil)
                 .opacity(locked || scene != .active ? 0 : 1)
@@ -123,6 +136,7 @@ struct HomeView: View {
                 }
             }
         }
+        let contentWithLock = AnyView(plate)
         .onChange(of: scene, initial: true) {
             if scene == .background {
                 minimized.forEach { $0.requiresUnlock = true }
@@ -139,12 +153,16 @@ struct HomeView: View {
                     removingFolder = nil
                     panel = nil
                     confirm = nil
+                    handoff = nil
                     deleting = nil
                 }
             }
             processRequests()
         }
-        .onChange(of: page) { openFolderID = nil }
+        .onChange(of: page) {
+            openFolderID = nil
+            processRequests()
+        }
         .onChange(of: library.folders) {
             if openFolder == nil { openFolderID = nil }
         }
@@ -173,15 +191,55 @@ struct HomeView: View {
             if indexing { ComputerSearch.refresh(library.macs, enabled: true) }
             OrbitShortcuts.updateAppShortcutParameters()
         }
+        return AnyView(contentWithLock)
     }
 
-    var body: some View {
-        protectedContent
+    private var monitoredContent: AnyView {
+        let watched = protectedContent
+        .onChange(of: canMonitor, initial: true) {
+            if canMonitor { updateDirectory() } else { StatusCenter.shared.flush() }
+        }
+        .onChange(of: library.macs) { updateDirectory() }
+        .onChange(of: library.folders) { updateDirectory() }
+        .onChange(of: statusWidgets) { updateDirectory() }
+        .onAppear { StatusCenter.shared.setWindow(statusWindow, active: canMonitor) }
+        .onDisappear { StatusCenter.shared.setWindow(statusWindow, active: false) }
+        .onChange(of: canMonitor ? StatusCenter.shared.collector?.id : nil) {
+            StatusCenter.shared.setWindow(statusWindow, active: canMonitor)
+        }
         .onChange(of: windowRequest, initial: true) {
             if let windowRequest { pending = windowRequest; self.windowRequest = nil; processRequests() }
         }
         .onChange(of: inbox.pending, initial: true) { processRequests() }
+        .onChange(of: JobInbox.shared.pending, initial: true) { processRequests() }
+        return AnyView(watched)
+    }
+
+    var body: some View {
+        monitoredContent
+        .onContinueUserActivity(SessionBookmark.activity) { event in
+            guard handoffEnabled, let data = event.userInfo?["resume"] as? Data,
+                  let request = SessionBookmark.read(data) else { return }
+            jobContinuation = false
+            incoming = request
+            processRequests()
+        }
+        .alert("Continue in Orbit?", isPresented: .init(get: { handoff != nil && !locked },
+                set: { if !$0 { handoff = nil } }), presenting: handoff) { transfer in
+            Button("Continue") {
+                guard handoffEnabled || jobContinuation, let request = transfer.resolve(library.macs) else { return }
+                if let existing = minimized.first(where: { transfer.isSameSession($0, request: request) }) {
+                    resume(existing)
+                } else { connect(request) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: { transfer in
+            let target = transfer.resolve(library.macs)?.mac.name ?? "computer"
+            Text(transfer.mode == .terminal ? "Open a fresh SSH shell on \(target)? Only persistent workspaces keep their process." :
+                "Reconnect to \(target) with the login on this device. The other device stays connected.")
+        }
         .onOpenURL { url in
+            if let status = StatusLink(url) { statusRequest = status; processRequests(); return }
             if let request = QuickConnect(url: url) { pending = request; processRequests() }
         }
         .onContinueUserActivity(CSSearchableItemActionType) { activity in
@@ -233,6 +291,38 @@ struct HomeView: View {
     private func processRequests() {
         guard scene == .active, active == nil, panel == nil, afterSheet == nil, scheduled == nil, sessionToResume == nil else { return }
         if locked { if !attemptedUnlock { authorize() }; return }
+        if let event = JobInbox.shared.pending {
+            JobInbox.shared.pending = nil
+            guard let mac = library.macs.first(where: { $0.id == event.host }),
+                  let project = (try? WorkspaceBook(macID: event.host).all())?.first(where: { $0.id == event.job && $0.monitored == true }),
+                  let pin = try? Vault.read(mac.pinID) else { error = "That monitored workspace is no longer saved."; return }
+            jobContinuation = true
+            incoming = SessionBookmark(issued: .now, identity: SessionBookmark.identity(pin, project.username),
+                                       mode: .projects, workspace: ProjectReference(project), tab: nil, observe: false)
+        }
+        if let transfer = incoming {
+            incoming = nil
+            guard handoffEnabled || jobContinuation, transfer.resolve(library.macs) != nil else {
+                error = "Handoff needs a single saved computer with the same verified SSH key and username. Connect on this device first, then try again."
+                return
+            }
+            handoff = transfer
+            return
+        }
+        if let request = statusRequest {
+            if page != .library { page = .library; return }
+            statusRequest = nil
+            switch request {
+            case .device(let id):
+                if let mac = library.macs.first(where: { $0.id == id }) { panel = .details(mac) }
+                else { error = "This computer is no longer saved." }
+            case .folder(let id):
+                if library.folders.contains(where: { $0.id == id }) { showFolder(id) }
+                else { error = "This folder is no longer saved." }
+            case .settings: panel = .monitoring
+            }
+            return
+        }
         if let fromShortcut = inbox.pending { pending = fromShortcut; inbox.pending = nil }
         guard let request = pending else { return }
         pending = nil

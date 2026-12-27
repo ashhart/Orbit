@@ -133,7 +133,7 @@ extension OrbitUITests {
         XCTAssertTrue(app.buttons["connect.Screen"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["connect.Files"].exists)
         snapshot("Folder Connection")
-        app.buttons["Close"].tap()
+        app.buttons["Back to devices"].tap()
         XCTAssertTrue(studio.waitForExistence(timeout: 5))
         app.buttons["closeFolder"].tap()
         XCTAssertTrue(macs.waitForExistence(timeout: 4))

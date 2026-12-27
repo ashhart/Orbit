@@ -10,11 +10,14 @@ extension HomeView {
         Binding(get: { networkPage ? .library : page }, set: { page = $0 })
     }
 
-    @ViewBuilder var libraryRoot: some View {
+    var libraryRoot: AnyView { AnyView(navigationRoot) }
+
+    @ViewBuilder private var navigationRoot: some View {
         if sizeClass == .regular {
             NavigationSplitView(columnVisibility: $splitVisibility) {
                 List {
                     sidebarItem(.library, count: library.macs.count)
+                    if UIDevice.current.userInterfaceIdiom == .pad { sidebarItem(.activity) }
                     sidebarItem(.nearby)
                     sidebarItem(.sessions, count: minimized.count)
                     sidebarItem(.search)
@@ -36,6 +39,11 @@ extension HomeView {
             TabView(selection: compactSelection) {
                 Tab("Library", systemImage: "square.grid.2x2.fill", value: LibraryPage.library) {
                     NavigationStack { pageBody(networkPage ? page : .library) }
+                }
+                if UIDevice.current.userInterfaceIdiom == .pad {
+                    Tab("Activity", systemImage: "waveform.path.ecg", value: LibraryPage.activity) {
+                        NavigationStack { pageBody(.activity) }
+                    }
                 }
                 Tab("Nearby", systemImage: "dot.radiowaves.left.and.right", value: LibraryPage.nearby) {
                     NavigationStack { pageBody(.nearby) }
@@ -75,8 +83,13 @@ extension HomeView {
         .accessibilityIdentifier("sidebar.\(tab.title)")
     }
 
-    @ViewBuilder private func pageBody(_ tab: LibraryPage) -> some View {
+    private func pageBody(_ tab: LibraryPage) -> AnyView { AnyView(pageContent(tab)) }
+
+    @ViewBuilder private func pageContent(_ tab: LibraryPage) -> some View {
         switch tab {
+        case .activity:
+            ActivityBoard(macs: matches, folders: library.folders, activeIDs: liveIDs, monitor: monitor,
+                          open: { panel = .details($0) }, configure: { panel = .monitoring })
         case .nearby:
             NearbyView(active: page == .nearby && !locked && scene == .active, saved: library.macs, tailscale: { panel = .tailnet }) { mac in
                 page = .library

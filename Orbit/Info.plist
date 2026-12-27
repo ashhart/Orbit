@@ -38,6 +38,14 @@
 	<string>Unlock saved logins and protect your remote sessions.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Orbit uses your local network to find and connect to Macs you choose.</string>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>app.orbit.macremote.continue</string>
+	</array>
+	<key>OrbitPush</key>
+	<string>$(ORBIT_PUSH)</string>
+	<key>OrbitStatusGroup</key>
+	<string>$(AppIdentifierPrefix)app.orbit.macremote.status</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

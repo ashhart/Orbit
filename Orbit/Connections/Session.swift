@@ -14,6 +14,11 @@ final class Session: Identifiable {
     nonisolated let id = UUID()
     var options: ScreenOptions
     let remoteKeys = RemoteKeys()
+    let project = ProjectDesk()
+    var diagnostics = ConnectionReport()
+    var panelAction: ((ProjectTab?) -> Void)?
+    var embedded: Bool { panelAction != nil }
+    var account: String { tunneled ? tunnelLogin?.username ?? "" : username }
     var observing: Bool
     var suspended = false
     var requiresUnlock = false {
@@ -189,7 +194,7 @@ final class Session: Identifiable {
     }
 
     func start(only: Route?, afterLoss: Route? = nil) {
-        guard !closed else { return }
+        guard !closed, !embedded else { return }
         canTryDirectScreen = false
         stopAttempt()
         self.only = service == .desktop && !tunneled ? (only ?? mac.routes().first) : only
@@ -208,6 +213,7 @@ final class Session: Identifiable {
         reconnecting = afterLoss != nil
         attempts = []
         routeFailures = [:]
+        diagnostics = ConnectionReport()
         remaining = mac.routes(only: self.only, afterLoss: afterLoss)
         guard !remaining.isEmpty else {
             phase = .failed("This address is unavailable. Check the connection settings.")
@@ -222,6 +228,7 @@ final class Session: Identifiable {
         self.route = route
         phase = .dialing
         attempts.append(route)
+        diagnostics.advance(service.showsDesktop && !tunneled ? .screen : .network, on: route)
         armTimeout(seconds: remaining.isEmpty ? 14 : 5)
         let host = mac.address(route)
         if service == .desktop && !tunneled { openDesktop(host: host) } else { openSSH(host: host) }
@@ -285,6 +292,7 @@ final class Session: Identifiable {
     }
 
     func connected() {
+        diagnostics.advance(.ready, on: route)
         deadline?.cancel()
         phase = .connected
         lastOnline = Date()
@@ -292,6 +300,7 @@ final class Session: Identifiable {
             pendingTern = false
             focusTern()
         }
+        if desktop != nil { project.restore(in: self) }
         if let saveTunnel, let tunnelLogin {
             do {
                 if saveTunnel { try Vault.saveSecret(JSONEncoder().encode(tunnelLogin), to: mac.passwordID(.terminal)) }
@@ -314,6 +323,14 @@ final class Session: Identifiable {
     }
 
     var closing = false
+
+    func inheritConnection(_ origin: Session, ssh: SSHConnection) {
+        self.ssh = ssh
+        route = origin.route
+        username = origin.account
+        prepared = true
+        phase = .connected
+    }
 
     func close() {
         closed = true

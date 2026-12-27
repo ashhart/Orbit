@@ -93,6 +93,13 @@ struct SFTP: Sendable {
         }
     }
 
+    func discardStagedInput(_ path: String) async {
+        let url = URL(fileURLWithPath: path)
+        guard ["events.mjs", "request.md", "screen.jpg"].contains(url.lastPathComponent),
+              url.deletingLastPathComponent().lastPathComponent.hasPrefix(".orbit-job-") else { return }
+        _ = try? await call(13, expecting: 101) { $0.put(path) }
+    }
+
     func info(_ path: String) async throws -> RemoteItem {
         var result = try await call(7, expecting: 105) { $0.put(path) }
         return try result.attributes(for: (path as NSString).lastPathComponent)

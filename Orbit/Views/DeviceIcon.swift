@@ -43,7 +43,7 @@ extension MacHardware {
         }
     }
 
-    fileprivate var symbol: String {
+    var symbol: String {
         switch self {
         case .studio: "macstudio"
         case .mini: "macmini"

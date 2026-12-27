@@ -63,6 +63,8 @@ extension LoopbackTests {
             return false
         }
         XCTAssertEqual(status(), errSecItemNotFound)
+        XCTAssertEqual(model.diagnostics.steps[.local], .screen)
+        XCTAssertTrue(model.diagnostics.failures.contains(.local))
         model.submit(username: "", password: password, remember: true)
         try await until("Valid login should connect") {
             model.desktopChanged()

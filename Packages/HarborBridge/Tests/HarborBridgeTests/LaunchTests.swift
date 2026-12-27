@@ -214,6 +214,40 @@ final class LaunchTests: XCTestCase {
     }
 
     #if os(macOS)
+    func testTrackedLaunchAndTestResultInRealTmux() throws {
+        let root = try setupHome()
+        defer { try? FileManager.default.removeItem(at: root) }
+        try XCTSkipUnless(try run("command -v tmux", at: root).0 == 0, "Requires tmux")
+        let workspace = AgentWorkspace()
+        let suite = AgentWorkspace()
+        defer { _ = try? run("tmux -L orbit-omp kill-server", at: root) }
+        let plan = try AgentLaunch(surface: .ternPlain, directory: "~")
+        let launch = try WorkspaceCommand.monitored(workspace, plan, screenshot: true).script()
+        XCTAssertEqual(try run(launch, at: root).0, 0)
+        let file = root.appendingPathComponent("args")
+        for _ in 0..<40 where !FileManager.default.fileExists(atPath: file.path) { Thread.sleep(forTimeInterval: 0.05) }
+        let args = try String(contentsOf: file, encoding: .utf8).split(separator: "\n").map(String.init)
+        let path = root.path + "/.orbit-job-" + workspace.id.uuidString.lowercased()
+        XCTAssertEqual(Array(args.dropFirst()), ["plain", "omp", "--extension", path + "/events.mjs",
+                                                "@" + path + "/request.md", "@" + path + "/screen.jpg",
+                                                "Follow the attached request."])
+        let fake = root.appendingPathComponent("swift")
+        try Data("#!/bin/sh\nexit 2\n".utf8).write(to: fake)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: fake.path)
+        let command = try WorkspaceCommand.tests(suite, host: UUID(), directory: "~", .swift).script()
+        XCTAssertEqual(try run(command, at: root).0, 0)
+        let check = try WorkspaceCommand.events([suite.id]).script()
+        var reply = ""
+        for _ in 0..<25 {
+            reply = try run(check, at: root).1
+            if reply.contains("failed") { break }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
+        let event = try XCTUnwrap(try JSONSerialization.jsonObject(with: Data(reply.utf8)) as? [String: Any])
+        XCTAssertEqual(event["phase"] as? String, "failed")
+        XCTAssertEqual(event["job"] as? String, suite.id.uuidString.lowercased())
+    }
+
     func testShellInventoryWithRealTmux() throws {
         let root = try setupHome()
         defer { try? FileManager.default.removeItem(at: root) }

@@ -49,6 +49,13 @@ extension LoopbackTests {
         let tools = try XCTUnwrap(admin.tools)
         XCTAssertTrue(tools.status?.screen == true)
         XCTAssertFalse(tools.canInstall)
+        let connection = try XCTUnwrap(admin.ssh)
+        let reading = try await connection.metrics()
+        XCTAssertEqual(reading.cpu, 24.5)
+        XCTAssertEqual(reading.ramPercent, 37.5)
+        XCTAssertEqual(reading.diskPercent, 31.25)
+        XCTAssertEqual(reading.power, "AC · 82%")
+        XCTAssertTrue(admin.ssh === connection)
         tools.launch(.finder)
         try await until("Launch acknowledgement") { tools.message != nil }
         XCTAssertNil(tools.error)
