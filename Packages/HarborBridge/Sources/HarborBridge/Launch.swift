@@ -195,6 +195,7 @@ public enum WorkspaceCommand: Sendable {
     case createShell(AgentWorkspace, directory: String)
     case createAgent(AgentWorkspace, AgentLaunch)
     case showInTern(AgentWorkspace)
+    case consoleUsers, wakeDisplay
     case openTern
     case newTernAgent(AgentLaunch)
 
@@ -237,6 +238,10 @@ public enum WorkspaceCommand: Sendable {
             return try workspace.createShell(directory: directory)
         case .createAgent(let workspace, let plan):
             return try workspace.create(plan)
+        case .consoleUsers:
+            return "/usr/sbin/ioreg -a -n Root -d1 | /usr/bin/plutil -extract IOConsoleUsers json -o - -"
+        case .wakeDisplay:
+            return "/usr/bin/caffeinate -u -t 1"
         case .openTern:
             return """
             /usr/bin/open -b so.stencil.tern && exit 0

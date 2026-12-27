@@ -81,6 +81,17 @@ final class SSHConnection {
         }
     }
 
+    func lockedConsole(username: String, wake: Bool = false) async throws -> UUID? {
+        guard screenMode, !closed, let parent, parent.isActive else { throw WorkspaceError.unavailable }
+        if wake { _ = try await WorkspaceExec.execute(.wakeDisplay, over: parent) }
+        let start = ContinuousClock.now
+        let data = try await WorkspaceExec.execute(.consoleUsers, over: parent)
+        try Task.checkCancellation()
+        guard !closed, self.parent === parent, parent.isActive, start.duration(to: .now) < .seconds(1)
+        else { return nil }
+        return MacScreenLock.lockedSession(in: data, username: username)
+    }
+
     // Reuse the verified screen tunnel’s parent channel for the Tern request.
     func focusTern() async throws {
         guard screenMode, !closed, let parent, parent.isActive else { throw WorkspaceError.unavailable }
