@@ -222,7 +222,7 @@ extension Session {
                     return
                 }
                 // Keep the final check and input together on the main actor.
-                func tap(_ key: UInt32) {
+                @MainActor func tap(_ key: UInt32) {
                     client.sendKeyEvent(downFlag: true, key: key)
                     client.sendKeyEvent(downFlag: false, key: key)
                 }
