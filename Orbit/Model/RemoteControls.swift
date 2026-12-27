@@ -197,3 +197,22 @@ final class RemoteKeys {
         }
     }
 }
+
+enum MacScreenLock {
+    private struct Console: Decodable {
+        let CGSSessionUniqueSessionUUID: UUID
+        let kCGSSessionUserNameKey: String
+        let kCGSSessionOnConsoleKey: Bool
+        let kCGSessionLoginDoneKey: Bool
+        let CGSSessionScreenIsLocked: Bool
+    }
+
+    // Missing keys, multiple users and non-boolean flags are inconclusive.
+    static func lockedSession(in data: Data, username: String) -> UUID? {
+        guard !username.isEmpty, let users = try? JSONDecoder().decode([Console].self, from: data),
+              users.count == 1, let user = users.first, user.kCGSSessionUserNameKey == username,
+              user.kCGSSessionOnConsoleKey, user.kCGSessionLoginDoneKey,
+              user.CGSSessionScreenIsLocked else { return nil }
+        return user.CGSSessionUniqueSessionUUID
+    }
+}

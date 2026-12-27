@@ -89,3 +89,36 @@ extension LoopbackTests {
         XCTAssertEqual(model.attempts, [.local])
     }
 }
+
+final class MacScreenLockTests: XCTestCase {
+    func testRequiresOneExplicitlyLockedConsoleForTheSameUser() throws {
+        let id = UUID()
+        let console: [String: Any] = [
+            "CGSSessionUniqueSessionUUID": id.uuidString,
+            "kCGSSessionUserNameKey": "alex",
+            "kCGSSessionOnConsoleKey": true,
+            "kCGSessionLoginDoneKey": true,
+            "CGSSessionScreenIsLocked": true
+        ]
+        func check(_ users: [[String: Any]], username: String = "alex") throws -> UUID? {
+            MacScreenLock.lockedSession(in: try JSONSerialization.data(withJSONObject: users), username: username)
+        }
+        XCTAssertEqual(try check([console]), id)
+        XCTAssertNil(try check([]))
+        XCTAssertNil(try check([console, console]))
+        XCTAssertNil(try check([console], username: "sam"))
+        XCTAssertNil(MacScreenLock.lockedSession(in: Data("invalid".utf8), username: "alex"))
+        for key in console.keys {
+            var partial = console
+            partial[key] = nil
+            XCTAssertNil(try check([partial]), key)
+        }
+        for key in ["CGSSessionScreenIsLocked", "kCGSSessionOnConsoleKey", "kCGSessionLoginDoneKey"] {
+            for value: Any in [false, 1, "true"] as [Any] {
+                var uncertain = console
+                uncertain[key] = value
+                XCTAssertNil(try check([uncertain]), key)
+            }
+        }
+    }
+}
