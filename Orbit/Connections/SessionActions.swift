@@ -229,6 +229,8 @@ extension Session {
                 let submitted = await MacScreenLock.submit(
                     saved.password.map(KeyboardInputHandler.keysymForCharacter), session: id,
                     confirm: {
+                        // Keys and SSH are separate operations: let the Mac receive the keys before checking.
+                        try? await Task.sleep(for: .milliseconds(500))
                         let current = try? await connection.lockedConsole(username: saved.username)
                         return ready() ? current : nil
                     }, tap: tap)
