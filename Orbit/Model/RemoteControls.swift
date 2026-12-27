@@ -215,4 +215,17 @@ enum MacScreenLock {
               user.CGSSessionScreenIsLocked else { return nil }
         return user.CGSSessionUniqueSessionUUID
     }
+
+    // The Mac can be unlocked by someone else while the keys travel. Press Return only if the
+    // same locked session is confirmed after typing, otherwise erase what was typed.
+    @MainActor static func submit(_ keys: [UInt32], session: UUID,
+                                  confirm: () async -> UUID?, tap: (UInt32) -> Void) async -> Bool {
+        keys.forEach(tap)
+        guard await confirm() == session else {
+            keys.forEach { _ in tap(KeyboardInputHandler.keysymBackspace) }
+            return false
+        }
+        tap(KeyboardInputHandler.keysymReturn)
+        return true
+    }
 }

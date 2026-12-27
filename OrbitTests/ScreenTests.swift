@@ -91,6 +91,22 @@ extension LoopbackTests {
 }
 
 final class MacScreenLockTests: XCTestCase {
+    @MainActor func testPressesReturnOnlyWhenTheSameSessionIsStillLocked() async {
+        let id = UUID()
+        let password: [UInt32] = [0x61, 0x62]
+        for current in [id, UUID(), nil] {
+            var sent: [UInt32] = []
+            let submitted = await MacScreenLock.submit(password, session: id, confirm: {
+                XCTAssertEqual(sent, password)
+                return current
+            }, tap: { sent.append($0) })
+            XCTAssertEqual(submitted, current == id)
+            XCTAssertEqual(sent, password + (current == id
+                ? [KeyboardInputHandler.keysymReturn]
+                : [KeyboardInputHandler.keysymBackspace, KeyboardInputHandler.keysymBackspace]))
+        }
+    }
+
     func testRequiresOneExplicitlyLockedConsoleForTheSameUser() throws {
         let id = UUID()
         let console: [String: Any] = [

@@ -221,13 +221,20 @@ extension Session {
                     if !Task.isCancelled { notice = "Couldn’t confirm the Mac is locked. Nothing was typed." }
                     return
                 }
-                // Keep the final check and input together on the main actor.
+                // Keep each check and the input that follows it together on the main actor.
                 @MainActor func tap(_ key: UInt32) {
                     client.sendKeyEvent(downFlag: true, key: key)
                     client.sendKeyEvent(downFlag: false, key: key)
                 }
-                for character in saved.password { tap(KeyboardInputHandler.keysymForCharacter(character)) }
-                tap(KeyboardInputHandler.keysymReturn)
+                let submitted = await MacScreenLock.submit(
+                    saved.password.map(KeyboardInputHandler.keysymForCharacter), session: id,
+                    confirm: {
+                        let current = try? await connection.lockedConsole(username: saved.username)
+                        return ready() ? current : nil
+                    }, tap: tap)
+                if !submitted, !Task.isCancelled {
+                    notice = "Couldn’t confirm the Mac stayed locked. Return wasn’t pressed."
+                }
             } catch {
                 if !Task.isCancelled { notice = "Unlock Mac stopped. Nothing was typed." }
             }
