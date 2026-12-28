@@ -149,7 +149,7 @@ struct DeviceToolsView: View {
                                 Button("Install TigerVNC and Xfce", systemImage: "arrow.down.circle") { confirm = .install }
                                     .accessibilityIdentifier("setupPrivate")
                             } else {
-                                Text("Setup needs Debian or Ubuntu with apt and a regular account that can use sudo. You can also configure an existing VNC server in Edit Mac.")
+                                Text("Setup needs Debian or Ubuntu with apt and a regular account that can use sudo. You can also configure an existing VNC server in Edit Computer.")
                             }
                         } header: { Text("Linux desktop") } footer: {
                             Text("This separate desktop listens on localhost through SSH. It stays open after disconnecting. Start it again after a reboot.")

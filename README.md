@@ -8,7 +8,7 @@
   <a href="Docs/Guide.md">User guide</a>
 </p>
 
-**Orbit** is a native iPhone and iPad app for screen sharing, SSH and file transfers. Save a computer once with both its local address and its Tailscale address. At home, connect over Wi-Fi. Away from home, open the same tile over your tailnet. The Apple Watch companion lets you swipe between recent device readings.
+**Orbit** is a native iPhone and iPad app for screen sharing, SSH and file transfers with Macs and Linux computers. Save a computer once with both its local address and its Tailscale address. At home, connect over Wi-Fi. Away from home, open the same tile over your tailnet. The Apple Watch companion lets you swipe between recent device readings.
 
 ## Pick up where you left off
 
@@ -43,11 +43,11 @@ Select **Orbit** in Xcode for iPhone or iPad, or **OrbitWatch** for a paired Wat
 
 ## Connect a computer
 
-1. On your Mac, open **System Settings → General → Sharing**. Enable **Remote Login** for your account. For desktop control, also enable **Screen Sharing**.
-2. In Orbit, choose **+ → Find Nearby** or **New Connection**. Enter the account's short name and at least one address. If you use Tailscale, you can add its address to the same connection.
-3. Tap the computer and choose **SSH**, **Screen Sharing** or **Files**. Compare the first SSH fingerprint with the one on your Mac before accepting it. The [setup guide](Docs/Guide.md#ssh-terminal) shows how to check it.
+1. On a Mac, enable **Remote Login** in **System Settings → General → Sharing**. For desktop control, also enable **Screen Sharing**. On Linux, make sure your account has SSH access.
+2. In Orbit, tap **Add a Computer** or **+ → New Connection**. Under **System**, choose **macOS** or **Linux**. Enter your username and a local or Tailscale address, then tap **Save**.
+3. Tap the computer and choose **SSH** or **Files**. Compare the first SSH fingerprint with the one on the host before accepting it. The [setup guide](Docs/Guide.md#ssh-terminal) shows how to check it.
 
-For Linux and DGX Spark machines, start with SSH. [Device Tools](Docs/Tailscale.md#set-up-a-spark) can guide you through setting up a private desktop on supported Debian and Ubuntu hosts.
+Linux profiles start with Screen Sharing off. You can enable VNC over SSH or use [Device Tools](Docs/Tailscale.md#set-up-a-spark) to set up a private desktop on supported Debian and Ubuntu hosts.
 
 ### Connections and privacy
 

@@ -32,15 +32,15 @@ final class SSHLogin: NIOSSHClientUserAuthenticationDelegate, NIOSSHClientServer
         let method: NIOSSHAvailableUserAuthenticationMethods = key == nil ? .password : .publicKey
         if !offered && !availableMethods.contains(method) {
             send(.authenticationFailed(key == nil
-                ? "This Mac doesn’t offer SSH password login. Check Remote Login or set up Orbit’s SSH device key."
-                : "This Mac doesn’t offer SSH key login. Check Remote Login or select Password in Edit Mac."))
+                ? "This host doesn’t offer SSH password login. Check its SSH settings or set up Orbit’s SSH device key."
+                : "This host doesn’t offer SSH key login. Check its SSH settings or select Password in Edit Computer."))
             nextChallengePromise.succeed(nil)
             return
         }
         guard !offered else {
             send(.authenticationFailed(key == nil
-                ? "SSH login was refused. Use your Mac account’s short name and login password. Check that Remote Login allows this user."
-                : "SSH key login was refused. Check the username and install your public key on the Mac."))
+                ? "SSH login was refused. Check the username and password and confirm that the account allows SSH access."
+                : "SSH key login was refused. Check the username and install your public key on the host."))
             nextChallengePromise.succeed(nil)
             return
         }
@@ -93,8 +93,8 @@ final class SSHEvents: ChannelInboundHandler {
             let ssh = try context.pipeline.syncOperations.handler(type: NIOSSHHandler.self)
             let promise = context.eventLoop.makePromise(of: Channel.self)
             let deliver = send
-            let rejection = screenPort.map { "SSH signed in, but forwarding to screen port \($0) failed. Check Screen Sharing and SSH forwarding on your Mac." }
-                ?? "SSH signed in, but the Mac refused to open a terminal."
+            let rejection = screenPort.map { "SSH signed in, but forwarding to screen port \($0) failed. Check the screen service and SSH forwarding on the host." }
+                ?? "SSH signed in, but the host refused to open a terminal."
             promise.futureResult.whenFailure { _ in deliver(.failed(rejection)) }
             if let screenPort {
                 let request = SSHChannelType.DirectTCPIP(
@@ -119,9 +119,9 @@ final class SSHEvents: ChannelInboundHandler {
 
     func channelInactive(context: ChannelHandlerContext) {
         if auth.offered && !authenticated {
-            send(.authenticationFailed("The SSH server closed during login. Check your short username and Remote Login access for this account."))
+            send(.authenticationFailed("The SSH server closed during login. Check your username and SSH access for this account."))
         } else {
-            send(.failed(auth.receivedHostKey ? "The SSH connection closed." : "The Mac closed the connection before host verification. Check Remote Login and the SSH port."))
+            send(.failed(auth.receivedHostKey ? "The SSH connection closed." : "The host closed the connection before verification. Check the SSH service and port."))
         }
     }
 

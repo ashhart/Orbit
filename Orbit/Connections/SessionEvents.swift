@@ -21,7 +21,7 @@ extension Session {
                 if let pinned = try Vault.read(mac.pinID) {
                     guard pinned == fingerprint else {
                         promise.fail(CancellationError())
-                        failed("SSH host key changed. Verify the Mac before resetting trust in Edit Mac.", stop: true)
+                        failed("SSH host key changed. Verify the host key before resetting trust in Edit Computer.", stop: true)
                         return
                     }
                     diagnostics.advance(.login, on: route)
@@ -74,7 +74,7 @@ extension Session {
             } else if phase == .connected {
                 stopAttempt(keepOutput: true)
                 phase = .ended
-            } else { failed("The Mac closed the SSH session.") }
+            } else { failed("The host closed the SSH session.") }
         }
     }
 

@@ -24,13 +24,19 @@ Open **Settings → Appearance** for the background, a personal photo, the onlin
 
 ## Library
 
-Open **Library** on iPhone or **Connections** in the iPad sidebar. Tap the Mac to open [connection options](Connection.png). Keep **Automatic** or choose a specific route, then tap **Screen Sharing**, **SSH**, **Files** or **Tern**. The **Oh My Pi** shortcut underneath Tern reattaches a running agent or opens the new workspace form. Long-press the preview or tap its ellipsis to edit, change the image, set a favorite, observe, copy a shortcut link or remove it.
+Open **Library** on iPhone or **Connections** in the iPad sidebar. Tap a computer to open [connection options](Connection.png). Keep **Automatic** or choose a specific route, then tap **Screen Sharing**, **SSH**, **Files** or **Tern**. The **Oh My Pi** shortcut underneath Tern reattaches a running agent or opens the new workspace form. Long-press the preview or tap its ellipsis to edit, change the image, set a favorite, observe, copy a shortcut link or remove it.
 
-- Orbit suggests an icon from the name and the local and Tailscale hostnames. A Mac with a built-in display shows your selected wallpaper inside the device icon. To set one yourself, choose **Edit Mac → Device icon** and pick Mac Studio, Mac mini, MacBook Pro, MacBook Air, iMac, Mac Pro or Desktop. The DGX Spark and GB10 section also offers eight hardware options. Choose **Automatic** to follow the name again. Editing an icon preserves saved logins.
+- Orbit suggests an icon from the name and the local and Tailscale hostnames. A Mac with a built-in display shows your selected wallpaper inside the device icon. To set one yourself, choose **Edit Computer → Device icon** and pick Mac Studio, Mac mini, MacBook Pro, MacBook Air, iMac, Mac Pro or Desktop. The DGX Spark and GB10 section also offers eight hardware options. Choose **Automatic** to follow the name again. Editing an icon preserves saved logins.
 - The **lightning bolt** sets what happens when you tap a computer. Choose Screen Sharing, SSH, Files or Tern for one-tap access, or keep Show Options to choose each time. Connection details remain available from the ellipsis.
 - The **layout button** switches between the [grid](Gallery.png), large previews and a list with addresses. Choose **Grid Size** to adjust the number of columns. Turn off **Device Icons** in this menu for full wallpaper previews. A desktop thumbnail you explicitly saved takes priority over either style. Sort by name or date added. Your favorite stays first.
 - Use **Nearby** or **+ → Find Nearby** to discover computers. New devices appear above **Already added**, where you can create a second login. **Scan Again** restarts discovery. Use Sessions to return to minimized connections, and Search to match names, usernames and addresses. The iPad sidebar also filters by local and Tailscale addresses.
 - **Change preview** offers eight original wallpapers. To use a captured desktop, choose **Session controls → Capture screen → Use as Preview** and confirm. The thumbnail is visible to anyone who can open your library. Orbit stores it on this device with file protection and excludes it from profile exports and backups. Choosing a wallpaper, changing the connection address or removing the profile clears the saved image. Orbit never takes a preview automatically.
+
+## Set up a Linux computer
+
+Choose **Add a Computer** in an empty library or **+ → New Connection**. Set **System** to **Linux**, enter your SSH username and a local or Tailscale address, then tap **Save**. Tap the computer and choose **SSH** for a terminal or **Files** for SFTP.
+
+Screen Sharing starts off. To use an existing VNC server, turn on **Screen Sharing** in **Edit Computer** and check the port under **Ports**. For a private desktop on Debian or Ubuntu, see [Device Tools](Tailscale.md#set-up-a-spark).
 
 ## Set up your Mac
 
@@ -40,7 +46,7 @@ In **System Settings → General → Sharing**, allow your account to use **Remo
 - [Remote Login](https://support.apple.com/guide/mac-help/mchlp1066/mac) enables SSH. The username appears in the SSH command under Remote Login. Your Mac needs to be awake and reachable.
 - For [Tailscale](https://tailscale.com/docs/how-to/connect-to-devices), connect both devices to the same tailnet and make sure its rules permit the services. Copy the Mac's Tailscale address. Orbit uses the existing Tailscale connection and does not administer it.
 
-Tap **+ → New Connection** or choose a computer in **Nearby**. Add your local address and your Tailscale address, choose which to try first, then save. The default ports are 5900 for the screen and 22 for SSH. Tap its icon, then choose **Screen Sharing**, **SSH** or **Tern** to log in. If you enable **Save to Keychain**, iOS protects that login on this device with Face ID, Touch ID or your passcode. Login prompts save separately after authentication. Passwords typed in the profile editor save immediately, even offline. The editor can use the Mac password for SSH or store a separate one. Returning to an open session from the background requires device authentication.
+Choose **Add a Computer** or **+ → New Connection** and keep **System** set to **macOS**. You can also choose a computer in **Nearby**. Add your local address and your Tailscale address, choose which to try first, then save. The default ports are 5900 for the screen and 22 for SSH. Tap its icon, then choose **Screen Sharing**, **SSH** or **Tern** to log in. If you enable **Save to Keychain**, iOS protects that login on this device with Face ID, Touch ID or your passcode. Login prompts save separately after authentication. Passwords typed in the profile editor save immediately, even offline. The editor can use the Mac password for SSH or store a separate one. Returning to an open session from the background requires device authentication.
 
 ### Which route should I use?
 
@@ -70,13 +76,13 @@ Tap a computer and choose **Files**. Open a file and choose **Save to Files** to
 
 The [SSH terminal](SSHTerminal.md) opens in Graphite with compact tabs, a live directory label for compatible shells and local search. Tap the magnifying glass to search previous output, or the active tab to minimize the shell or change sessions.
 
-Check the first SSH host fingerprint against the Mac before tapping **Trust and connect**. In Terminal on the Mac, display the SHA-256 fingerprint for each available host key with this command.
+Check the first SSH fingerprint against the computer before tapping **Trust and connect**. In a terminal on the Mac or Linux host, run this command to display each available host key’s SHA-256 fingerprint.
 
 ```sh
 for key in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf "$key"; done
 ```
 
-Orbit remembers the verified fingerprint for both routes of this profile. If the key changes, confirm why before using **Edit Mac → Reset SSH host trust**. After signing in with a password, tap **Set up key** or **Terminal options → Set up SSH key**. Follow the guided setup and choose **Test key and enable**. A second connection verifies the key and saved host fingerprint before Orbit switches the login method. Screen Sharing uses its own credential.
+Orbit remembers the verified fingerprint for both routes of this profile. If the key changes, confirm why before using **Edit Computer → Reset SSH host trust**. After signing in with a password, tap **Set up key** or **Terminal options → Set up SSH key**. Follow the guided setup and choose **Test key and enable**. A second connection verifies the key and saved host fingerprint before Orbit switches the login method. Screen Sharing uses its own credential.
 
 Tap **…** in the [keyboard shortcut row](Keyboard.md) for extra keys. The terminal menu offers paste, text size and four color schemes. Reconnecting opens a fresh shell and never repeats commands. Choose **SSH workspaces** from the terminal menu to start a persistent job.
 
@@ -84,7 +90,7 @@ Tap **…** in the [keyboard shortcut row](Keyboard.md) for extra keys. The term
 
 On Macs the **Tern** button opens the installed Stencil application and displays its actual window over tunneled Screen Sharing. Allow your account in Remote Login and Screen Sharing and sign in to the graphical desktop. The separate [Stencil iOS client](https://testflight.apple.com/join/YsjtxpR9) has its own pairing flow.
 
-For terminal development, choose **SSH workspaces** in the computer menu. Use **Edit Mac → Tern → Persistent SSH** to make Tern resume a live workspace when available. Spark profiles start in this mode. The workspace browser checks the tools and sessions on the verified SSH account. **Host setup** can install individual missing tools after confirmation. It checks the Tern and OMP installer scripts against pinned digests. tmux uses Homebrew or a local extraction from apt on compatible systems. Configure OMP for the SSH account before starting an agent.
+For terminal development, choose **SSH workspaces** in the computer menu. Use **Edit Computer → Tern → Persistent SSH** to make Tern resume a live workspace when available. Spark profiles start in this mode. The workspace browser checks the tools and sessions on the verified SSH account. **Host setup** can install individual missing tools after confirmation. It checks the Tern and OMP installer scripts against pinned digests. tmux uses Homebrew or a local extraction from apt on compatible systems. Configure OMP for the SSH account before starting an agent.
 
 To resume an agent or create one, tap **Oh My Pi** directly below **Tern**. With tmux, the new workspace form defaults to a persistent terminal. Choose **Tern on Mac** to explicitly open a new native tab instead. **Start** launches the agent and **Cancel** returns to the browser.
 
@@ -122,7 +128,7 @@ Tap the **sliders** on the desktop toolbar to open Session controls. The header 
 
 ### Screen options for each Mac
 
-Use Edit Mac → Screen options. You can also adjust picture and pointer settings during a session. Applying a change to the display layout, video quality, audio or Mac login session reconnects the desktop. Avoid doing this during a file transfer.
+Use Edit Computer → Screen options. You can also adjust picture and pointer settings during a session. Applying a change to the display layout, video quality, audio or Mac login session reconnects the desktop. Avoid doing this during a file transfer.
 
 - **Screen over SSH** is on by default, including for existing and imported profiles. It connects to Remote Login and verifies the host fingerprint before requesting the screen service on the Mac's own loopback interface. Orbit asks for the SSH and screen logins separately. No additional port opens on the phone. If the tunnel fails, Orbit never silently switches to direct VNC. Remote Login must permit forwarding to the Mac's screen port.
 - **One display** and **All displays** use physical monitors. **Fit this device** requests a virtual display that follows the available viewport. Fixed sizes are 1280 × 800 and 1920 × 1080. High performance can request two virtual displays. These options depend on the Mac's capabilities.

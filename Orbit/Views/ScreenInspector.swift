@@ -164,12 +164,12 @@ struct ScreenInspector: View {
                     Form {
                         ScreenPreferences(options: $options, native: model.mac.screenLogin != .vnc, live: true)
                         Section {
-                            Button("Apply to this Mac") {
+                            Button("Apply to this computer") {
                                 dismiss()
                                 model.apply(options)
                             }.disabled(options == model.options)
                         } footer: {
-                            Text("Changing picture, audio or login settings reconnects the screen. Use Edit Mac to change the SSH tunnel.")
+                            Text("Changing picture, audio or login settings reconnects the screen. Use Edit Computer to change the SSH tunnel.")
                         }
                     }.navigationTitle("Screen options").navigationBarTitleDisplayMode(.inline)
                 } label: {

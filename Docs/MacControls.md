@@ -28,7 +28,7 @@ If Spaces do not move, check that the Mac has another desktop and that the [macO
 
 ## Make the controls yours
 
-Tap **⌘ → hand icon** or choose **Edit Mac → Gestures & Keyboard**. Swipe with one or three fingers on the practice card to see what would happen without sending anything. Try mapping a swipe to **App Exposé** to see windows of the current app, or **Switch Sessions** to change computers. Changes apply to this connection. Choose **Restore Defaults** to reset it.
+Tap **⌘ → hand icon** or choose **Edit Computer → Gestures & Keyboard**. Swipe with one or three fingers on the practice card to see what would happen without sending anything. Try mapping a swipe to **App Exposé** to see windows of the current app, or **Switch Sessions** to change computers. Changes apply to this connection. Choose **Restore Defaults** to reset it.
 
 <img src="MacGestures.png" width="225" alt="Gesture practice and per-computer settings"> <img src="MacSwitcher.png" width="225" alt="Controls for the Mac app switcher"> <img src="SwitchSessions.png" width="225" alt="Switching back to a minimized SSH session">
 

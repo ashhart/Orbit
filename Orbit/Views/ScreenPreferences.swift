@@ -25,7 +25,7 @@ struct ScreenPreferences: View {
                     }
             } footer: {
                 if !allowsDirect {
-                    Text("VNC password and Apple Remote Desktop require Screen over SSH. Enable Remote Login on your Mac.")
+                    Text("VNC password and Apple Remote Desktop require Screen over SSH. Make sure the host allows SSH access.")
                 } else if options.tunnel {
                     Text("Orbit verifies the SSH host key before sharing the screen. Enable Remote Login on the Mac. The tunnel supports Standard and Full quality.")
                 } else {

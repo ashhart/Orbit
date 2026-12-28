@@ -6,7 +6,7 @@
 2. In **Connections**, tap the linked dots for **Tailscale**. You can also find **Tailscale Devices** under Nearby or in the layout menu.
 3. Choose a saved Mac as the source. Check its SSH fingerprint if prompted. Orbit runs the read-only [Tailscale status command](https://tailscale.com/docs/reference/tailscale-cli) on that computer and lists the devices visible to it, including offline peers. The next time you open Tailscale, Orbit refreshes the list using that source.
 4. Tap a device to review the address, username and screen setting before saving. To add several, tap **Select** and mark the ones you want. They keep separate credentials and SSH trust decisions.
-5. If a device is already in the library under another address, use **Edit Mac → Tailscale** to add the Tailscale address to the same profile. Review login settings when changing addresses. Matching uses a Tailscale IP or MagicDNS name, never a display name alone.
+5. If a device is already in the library under another address, use **Edit Computer → Tailscale** to add the Tailscale address to the same profile. Review login settings when changing addresses. Matching uses a Tailscale IP or MagicDNS name, never a display name alone.
 
 A green dot in this list means the source reported the node online. It does not confirm that the iPhone can reach SSH or that the remote account permits screen control. Tailnet policy, client connectivity and the account's host permissions still apply. A missing machine might be signed out, using a different tailnet or hidden from the source. Orbit never scans the entire Tailscale address range.
 
@@ -18,10 +18,10 @@ Orbit handles the token exchange on the phone, requests a read-only scope and ke
 
 ## Set up a Spark
 
-The Linux setup requires a regular SSH account on a Debian or Ubuntu machine with apt and permission to use sudo. If SSH is unavailable, enable [OpenSSH Server](https://documentation.ubuntu.com/server/how-to/security/openssh-server/) from a trusted local or management console first. Orbit needs this first login to operate the computer.
+Installing a private desktop requires a regular SSH account on a Debian or Ubuntu machine with apt and permission to use sudo. If SSH is unavailable, enable [OpenSSH Server](https://documentation.ubuntu.com/server/how-to/security/openssh-server/) from a trusted local or management console first. Orbit needs this first login to operate the computer.
 
 1. Tap the device and choose **Set Up Screen**. If you already enabled Screen Sharing, use **Device Tools**. The app checks the operating system, desktop tools and configured screen port after SSH authentication.
-2. If you already have VNC, choose **Edit Mac → Screen Sharing → VNC password** and set the port to match. Use a separate VNC password. Orbit sends this connection through SSH.
+2. If you already have VNC, choose **Edit Computer → Screen Sharing → VNC password** and set the port to match. Use a separate VNC password. Orbit sends this connection through SSH.
 3. For a new virtual desktop, select **Install TigerVNC and Xfce** and review the confirmation for the named device. This can install desktop packages and dependencies. The terminal prompts for sudo when required, then asks for a separate eight-character VNC password. The first eight characters are significant in [classic VNC](https://manpages.ubuntu.com/manpages/noble/man1/tigervncpasswd.1.html). Answer **n** to the optional view-only password if you do not need one. Keep Orbit in the foreground through setup.
 4. Tap **Start Private Desktop**, then **Open Private Desktop**. Approving the switch selects VNC through SSH on port 5909 and preserves the SSH login. If the previous screen method or port changes, Orbit clears the old screen credential. Use the VNC password you just set.
 5. **Launch Apps** opens installed applications from a fixed list. On Linux they open on the private desktop. On a Mac they open in the logged-in graphical session. The app reports that a launch request was sent. Use Screen Sharing to check the window.

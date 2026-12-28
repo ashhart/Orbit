@@ -43,7 +43,7 @@ extension SessionView {
             routeList
         case .verify(let fingerprint):
             Text("Verify SSH host key").font(.headline)
-            Text("Compare this fingerprint with your Mac before trusting it for both addresses.").foregroundStyle(Color.muted)
+            Text("Compare this fingerprint with the host’s SSH fingerprint before trusting it for both addresses.").foregroundStyle(Color.muted)
             VStack(alignment: .leading, spacing: 12) {
                 if let route = model.route { Label(model.mac.address(route), systemImage: route.symbol) }
                 Text(fingerprint).font(.system(.subheadline, design: .monospaced))

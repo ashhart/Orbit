@@ -78,7 +78,7 @@ struct SettingsView: View {
             }.orbitFormRows()
             Section {
                 NavigationLink("Transfer profiles") { ProfileTransfer(library: library) }
-                NavigationLink("Mac setup guide") { GuideView() }
+                NavigationLink("Computer setup guide") { GuideView() }
                 NavigationLink("Open source licenses") { LicensesView() }
             }.orbitFormRows()
         }
@@ -91,22 +91,23 @@ struct GuideView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 26) {
-                step("display", "Share your screen", "In System Settings → General → Sharing, allow your account to use Screen Sharing and Remote Login. Orbit uses an SSH tunnel by default. Choose Mac login for Screen Sharing.")
-                step("terminal", "Open a terminal", "In Sharing, turn on Remote Login and allow your account. Enter your short username in Orbit. On first connection, compare the SSH fingerprint with the matching host key on your Mac before trusting it.")
+                step("server.rack", "Connect to Linux", "Choose Linux in Add a Computer. Enter your SSH username and a local or Tailscale address. Save the computer, then choose SSH, Files or Set Up Screen.")
+                step("display", "Share your Mac screen", "In System Settings → General → Sharing, allow your account to use Screen Sharing and Remote Login. Orbit uses an SSH tunnel by default. Choose Mac login for Screen Sharing.")
+                step("terminal", "Open a terminal", "On a Mac, enable Remote Login for your account. On either system, run this command on the host and compare the matching SSH fingerprint before trusting it in Orbit.")
                 Text("for key in /etc/ssh/ssh_host_*_key.pub; do ssh-keygen -lf \"$key\"; done").font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
                 step("key", "Use your device key", "After signing in with an SSH password, tap Set up key. Add the public key on the host, then use Test key and enable. Screen Sharing keeps its own login.")
-                step("wifi", "Save both addresses", "Find the local IP in Network → Wi-Fi → Details, or use Find nearby. Connect Tailscale on both devices and copy your Mac’s Tailscale IP or MagicDNS name. Choose which address to try first.")
+                step("wifi", "Save both addresses", "Enter the local IP or use Find Nearby. Connect Tailscale on both devices and copy the computer’s Tailscale IP or MagicDNS name. Choose which address to try first.")
                 step("arrow.triangle.branch", "Switch routes", "Tap Screen or SSH to try both addresses in order. Tap an address to use just that route. Switching a regular SSH route opens a new shell. For long jobs, choose SSH workspaces from the device menu.")
                 step("hand.draw", "Control the desktop", "Move one finger to steer the cursor in Trackpad mode. Tap to click, use a two-finger tap to right-click and swipe with two fingers to scroll. Pinch to zoom. Use the session menu for shortcuts, displays and clipboard.")
                 step("slider.horizontal.3", "Session controls", "Tap the sliders to choose Fit entire screen or Fill screen, capture the desktop, observe without sending input, or switch displays on compatible Macs. Minimize to open another session.")
-                step("lock.shield", "Screen over SSH", "In Edit Mac → Screen options, turn on Screen over SSH. Allow both Remote Login and Screen Sharing for your account. Sign in to SSH, then Screen Sharing. The tunnel only connects to this Mac’s screen port.")
+                step("lock.shield", "Screen over SSH", "In Edit Computer → Screen options, turn on Screen over SSH. Sign in to SSH, then Screen Sharing. The tunnel connects to the computer’s screen port.")
                 step("star", "Favorite Mac", "Choose Set as favorite from the Mac’s menu. Add the Orbit widget to open Screen, Observe, SSH or Tern. You can also select any saved Mac from Connect to Mac in Shortcuts.")
                 step("lock", "Keep access private", "Use trusted Wi-Fi or Tailscale. A local IP can belong to someone else on another network. Avoid forwarding VNC ports to the internet. If you’re away, tap the Tailscale address to restrict the connection to it.")
                 Link("Apple Screen Sharing guide", destination: URL(string: "https://support.apple.com/guide/mac-help/mh11848/mac")!)
                 Link("Apple Remote Login guide", destination: URL(string: "https://support.apple.com/guide/mac-help/mchlp1066/mac")!)
                 Link("Connect with Tailscale", destination: URL(string: "https://tailscale.com/docs/how-to/connect-to-devices")!)
             }.padding(24)
-        }.navigationTitle("Mac setup guide").background(Color.sky)
+        }.navigationTitle("Computer setup guide").background(Color.sky)
     }
 
     private func step(_ icon: String, _ title: String, _ text: String) -> some View {
