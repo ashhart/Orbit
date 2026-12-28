@@ -126,7 +126,7 @@ extension OrbitUITests {
         app.buttons["List"].tap()
         XCTAssertTrue(app.staticTexts["studio-0.ts.example"].waitForExistence(timeout: 4))
         snapshot("List")
-        app.buttons["Mac options"].firstMatch.tap()
+        app.buttons["Computer options"].firstMatch.tap()
         app.buttons["Change preview"].tap()
         XCTAssertTrue(app.buttons["preview.Iris"].waitForExistence(timeout: 3))
         snapshot("Previews")
@@ -159,7 +159,7 @@ extension OrbitUITests {
         snapshot("Welcome")
         app.buttons["add"].tap()
         XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 3))
-        snapshot("Add Mac")
+        snapshot("Add Computer")
         for (field, text) in [("Name", "Studio"), ("Username", "demo"), ("Local", "192.168.1.24"), ("Tailscale", "100.83.32.24")] {
             let box = app.textFields[field]
             box.tap()
@@ -168,8 +168,8 @@ extension OrbitUITests {
         app.buttons["save"].tap()
         XCTAssertTrue(app.buttons["connection.Studio"].waitForExistence(timeout: 4))
         snapshot("Saved Mac")
-        app.buttons["Mac options"].tap()
-        app.buttons["Edit Mac"].tap()
+        app.buttons["Computer options"].tap()
+        app.buttons["Edit Computer"].tap()
         XCTAssertTrue(app.textFields["Name"].waitForExistence(timeout: 4))
         if !app.textFields["Tailscale"].exists {
             let window = app.windows.firstMatch
@@ -236,8 +236,8 @@ extension OrbitUITests {
         XCTAssertTrue(tile.waitForExistence(timeout: 6))
         XCTAssertEqual(tile.value as? String, "Mac Studio")
         for (option, expected) in [("mini", "Mac mini"), ("auto", "Mac Studio")] {
-            app.buttons["Mac options"].tap()
-            app.buttons["Edit Mac"].tap()
+            app.buttons["Computer options"].tap()
+            app.buttons["Edit Computer"].tap()
             app.buttons["deviceIcon"].tap()
             let choice = app.buttons["device." + option]
             XCTAssertTrue(choice.waitForExistence(timeout: 4))

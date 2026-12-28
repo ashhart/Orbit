@@ -43,7 +43,7 @@ extension OrbitUITests {
         try open(true)
         XCTAssertTrue(app.buttons["connection.Studio"].waitForExistence(timeout: 6))
         snapshot("Mac library")
-        app.buttons["Mac options"].tap()
+        app.buttons["Computer options"].tap()
         app.buttons["sshWorkspaces"].tap()
         signIn()
         XCTAssertTrue(app.buttons["Trust and connect"].waitForExistence(timeout: 7))

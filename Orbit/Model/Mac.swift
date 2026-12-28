@@ -48,7 +48,10 @@ struct Mac: Codable, Identifiable, Hashable {
     var hardwareID: String?
     var platform: String?
     var screenEnabled: Bool?
-    var linux: Bool { platform?.lowercased() == "linux" || hardware.isSpark }
+    var linux: Bool {
+        if platform == "macOS" { return false }
+        return platform?.lowercased() == "linux" || hardware.isSpark
+    }
     var offersScreen: Bool { screenEnabled ?? (!linux || screenLogin == .vnc) }
     var preferWorkspaceTern: Bool?
     var usesWorkspaceTern: Bool { preferWorkspaceTern ?? linux }
@@ -120,7 +123,7 @@ struct Mac: Codable, Identifiable, Hashable {
             return "Check the \(route.rawValue) address. Enter an IP or hostname without a port or URL prefix."
         }
         if local.lowercased() == tailscale.lowercased() { return "Use a different address for each route." }
-        if username.contains(where: { $0.isWhitespace }) { return "Use your Mac account’s short name without spaces." }
+        if username.contains(where: { $0.isWhitespace }) { return "Enter a username without spaces." }
         return nil
     }
 
@@ -155,7 +158,7 @@ struct EditorPasswords {
 
     enum InputError: LocalizedError {
         case username
-        var errorDescription: String? { "Enter the short Mac username to save a login." }
+        var errorDescription: String? { "Enter a username to save a login." }
     }
 
     func logins(for host: Mac) throws -> [(Service, Login)] {

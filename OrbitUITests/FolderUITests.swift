@@ -3,8 +3,8 @@ import XCTest
 extension OrbitUITests {
     func testFolderLaunchesSSHAndReturns() throws {
         try open(true)
-        XCTAssertTrue(app.buttons["Mac options"].waitForExistence(timeout: 7))
-        app.buttons["Mac options"].tap()
+        XCTAssertTrue(app.buttons["Computer options"].waitForExistence(timeout: 7))
+        app.buttons["Computer options"].tap()
         app.buttons["moveToFolder"].tap()
         app.buttons["New Folder"].firstMatch.tap()
         let name = app.textFields["folderName"]
@@ -85,8 +85,8 @@ extension OrbitUITests {
         XCTAssertEqual(folder.value as? String,"1 device")
         XCTAssertFalse(tile.exists)
         folder.tap()
-        XCTAssertTrue(app.buttons["Mac options"].waitForExistence(timeout: 5))
-        app.buttons["Mac options"].tap()
+        XCTAssertTrue(app.buttons["Computer options"].waitForExistence(timeout: 5))
+        app.buttons["Computer options"].tap()
         app.buttons["moveToFolder"].tap()
         app.buttons["Remove from Folder"].tap()
         XCTAssertTrue(app.buttons["Choose Devices"].waitForExistence(timeout: 5))
@@ -193,7 +193,7 @@ extension OrbitUITests {
         app.buttons["closeFolder"].tap()
         let office = app.buttons["folder.Office"]
         XCTAssertTrue(office.waitForExistence(timeout: 5))
-        app.buttons["Mac options"].firstMatch.tap()
+        app.buttons["Computer options"].firstMatch.tap()
         app.buttons["moveToFolder"].tap()
         app.buttons["Office"].firstMatch.tap()
         let group = app.buttons.matching(NSPredicate(format: "identifier == 'folder.Office' AND value == '4 devices'")).firstMatch

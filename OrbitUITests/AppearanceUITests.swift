@@ -44,9 +44,9 @@ extension OrbitUITests {
     func testRememberGestureChanges() throws {
         try open(gallery: true)
         func editor() {
-            XCTAssertTrue(app.buttons["Mac options"].firstMatch.waitForExistence(timeout:7))
-            app.buttons["Mac options"].firstMatch.tap()
-            app.buttons["Edit Mac"].tap()
+            XCTAssertTrue(app.buttons["Computer options"].firstMatch.waitForExistence(timeout:7))
+            app.buttons["Computer options"].firstMatch.tap()
+            app.buttons["Edit Computer"].tap()
             XCTAssertTrue(app.buttons["save"].waitForExistence(timeout: 4))
             let link = app.buttons["editorGestures"]
             for _ in 0..<3 where !link.exists || !link.isHittable {

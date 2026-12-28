@@ -1,6 +1,34 @@
 import XCTest
 
 extension OrbitUITests {
+    func testManualLinuxConnection() throws {
+        try open()
+        let add = app.buttons["add"]
+        XCTAssertTrue(add.waitForExistence(timeout: 6))
+        XCTAssertEqual(add.label, "Add a Computer")
+        add.tap()
+        let system = app.segmentedControls.firstMatch
+        XCTAssertTrue(system.buttons["macOS"].waitForExistence(timeout: 5))
+        system.buttons["Linux"].tap()
+        XCTAssertTrue(app.secureTextFields["editor.SSH password"].waitForExistence(timeout: 3))
+        XCTAssertFalse(app.secureTextFields["editor.VNC password"].exists)
+        snapshot("Add Linux computer")
+        system.buttons["macOS"].tap()
+        XCTAssertTrue(app.secureTextFields["editor.Password"].waitForExistence(timeout: 3))
+        system.buttons["Linux"].tap()
+        let address = app.textFields["Local"]
+        address.tap()
+        address.typeText("build.local")
+        app.buttons["save"].tap()
+        let host = app.buttons["connection.build.local"]
+        XCTAssertTrue(host.waitForExistence(timeout: 5))
+        host.tap()
+        XCTAssertTrue(app.buttons["connect.SSH"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["connect.Files"].exists)
+        XCTAssertTrue(app.buttons["connect.Device Tools"].exists)
+        XCTAssertFalse(app.buttons["connect.Screen"].exists)
+    }
+
     func testTailscaleDirectoryFromSavedHost() throws {
         try open(true)
         XCTAssertTrue(app.buttons["tailnetDevices"].waitForExistence(timeout: 8))

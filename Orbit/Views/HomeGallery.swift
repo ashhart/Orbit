@@ -28,7 +28,7 @@ extension HomeView {
                     ContentUnavailableView.search(text: filter)
                 } else {
                     ContentUnavailableView("No connections", systemImage: tab.icon,
-                                           description: Text("Use the plus button to save a Mac."))
+                                           description: Text("Use the plus button to add a computer."))
                 }
             } else {
                 ScrollView {
@@ -212,7 +212,7 @@ extension HomeView {
             }
             Divider()
             folderActions(mac)
-            Button("Edit Mac", systemImage: "pencil") { panel = .edit(mac) }
+            Button("Edit Computer", systemImage: "pencil") { panel = .edit(mac) }
             Button("Change preview", systemImage: "photo") { panel = .artwork(mac) }
             Button(mac.pinned == true ? "Remove favorite" : "Set as favorite", systemImage: "star") {
                 do { try library.toggleFavorite(mac) } catch { self.error = error.localizedDescription }
@@ -222,7 +222,7 @@ extension HomeView {
                     Button(mode.label) { UIPasteboard.general.string = QuickConnect(mode, computer: mac.id).url.absoluteString }
                 }
             }
-            Button("Remove Mac", systemImage: "trash", role: .destructive) { deleting = mac }
+            Button("Remove Computer", systemImage: "trash", role: .destructive) { deleting = mac }
         }
         .matchedTransitionSource(id: mac.id, in: tileMotion)
     }
