@@ -5,6 +5,7 @@
 <p align="center">
   <a href="#build-orbit"><strong>Build Orbit</strong></a> &nbsp; · &nbsp;
   <a href="#connect-a-computer">Connect</a> &nbsp; · &nbsp;
+  <a href="#oh-my-pi-chat">Oh My Pi chat</a> &nbsp; · &nbsp;
   <a href="Docs/Guide.md">User guide</a>
 </p>
 
@@ -23,10 +24,19 @@ Start a build on your Mac, check its output on your phone and save the result to
 | [SSH](Docs/SSHTerminal.md) | Run commands, search previous output and switch between open sessions. The terminal shows the current folder when the shell reports it. |
 | [Files](Docs/Files.md) | Browse over SFTP, preview code and move files or folders between the computer and the iOS Files app. |
 | [Tern and Oh My Pi](Docs/Guide.md#tern-and-ssh-workspaces) | Open Tern on the Mac or attach to a persistent development workspace over SSH. |
+| [Oh My Pi chat](Chat/README.md) | Continue a project conversation, attach files from your phone, switch models, inspect context usage, answer questions, review plans and browse Git changes over SSH. The terminal remains one tap away. |
 | [Connections](Docs/DashboardFolders.md) | Group Macs, servers and inference machines into folders. Choose a device icon, change the grid size and see which services respond. |
 | [Status widgets](Monitoring/README.md) | Pick a computer or folder for each widget. See recent CPU, memory and disk use, then open live readings over SSH. An optional private collector receives changes from each machine. |
 | [iPad and Apple Watch](Monitoring/README.md#ipad-and-apple-watch) | Compare machines in the iPad Activity sidebar or swipe through them on your paired Apple Watch. |
 | [Tailscale](Docs/Tailscale.md) | Import devices visible to a connected computer or use read-only API access. Choose which route Orbit tries first. |
+
+## Oh My Pi chat
+
+Why does an 8.42 km trail show up as 8,420 km? In this example, you attach `trail.csv` from Files and ask Oh My Pi to fix the units. Tap the ring to check token usage or open the Git diff to review the Swift changes.
+
+[![Orbit on iPhone showing an Oh My Pi chat with trail.csv attached, context usage at 42% and the Git diff for Trail.swift](Docs/OrbitChat.png)](Docs/OrbitChat.png)
+
+[Set up Oh My Pi chat on your Mac](Chat/README.md#set-up-the-mac-once)
 
 ## Build Orbit
 
