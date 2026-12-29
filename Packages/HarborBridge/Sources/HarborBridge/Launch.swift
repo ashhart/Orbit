@@ -17,6 +17,7 @@ public enum AgentSurface: Sendable, Equatable {
 
 public enum AgentResume: Sendable, Equatable {
     case useHostDefault
+    case fresh(UUID)
     case latest
     case picker
     case identifier(String)
@@ -48,6 +49,7 @@ public struct AgentLaunch: Sendable, Equatable {
         // A bare --resume opens the host picker and must be last.
         switch resume {
         case .useHostDefault: break
+        case .fresh(let id): tokens += ["--session-id", id.uuidString.lowercased()]
         case .latest: tokens.append("--continue")
         case .picker: tokens.append("--resume")
         case .identifier(let id):
@@ -243,7 +245,7 @@ public enum WorkspaceCommand: Sendable {
         case .events(let jobs):
             guard !jobs.isEmpty, jobs.count <= 64 else { throw LaunchError.invalidIdentifier }
             let ids = jobs.map { $0.uuidString.lowercased() }.joined(separator: " ")
-            let body = "for id in " + ids + #"; do f="$HOME/.orbit-job-$id/status.json"; if [ -f "$f" ]; then head -c 512 "$f"; echo; fi; done"#
+            let body = "for id in " + ids + #"; do for f in "$HOME/.orbit-job-$id/status.json" "$HOME/.orbit-chat/$id.status"; do if [ -f "$f" ] && [ ! -L "$f" ]; then head -c 512 "$f"; echo; fi; done; done"#
             return "/bin/sh -c " + Shell.quote(body)
         case .inventory:
             // Inspect only the Orbit-owned tmux namespace. Never read pane contents.
@@ -252,6 +254,10 @@ public enum WorkspaceCommand: Sendable {
             if [ "$(uname -s)" = Linux ]; then printf 'linux\\n'; fi
             if [ -x /Applications/Tern.app/Contents/MacOS/tern ] || command -v tern >/dev/null 2>&1; then printf 'tern\\n'; fi
             if command -v omp >/dev/null 2>&1 || [ -x "$HOME/Library/Application Support/Tern/omp/bin/omp" ]; then printf 'omp\\n'; fi
+            if [ -r "$HOME/.omp/agent/extensions/orbit-chat.ts" ] && [ -r "$HOME/.local/lib/orbit-chat/connect.mjs" ] &&
+               (PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin; command -v node >/dev/null 2>&1); then
+              printf 'orbit-chat\\n'
+            fi
             if command -v tmux >/dev/null 2>&1; then
               printf 'tmux\\n'
               tmux -u -L orbit-omp -f /dev/null list-sessions -F 'live #{session_name}' 2>/dev/null || :
@@ -315,6 +321,7 @@ public struct WorkspaceInventory: Equatable, Sendable {
     public let hasTern: Bool
     public let hasTmux: Bool
     public let hasOMP: Bool
+    public let hasChat: Bool
     public let live: Set<UUID>
 
     public init?(_ output: Data) {
@@ -326,6 +333,7 @@ public struct WorkspaceInventory: Equatable, Sendable {
         hasTern = records.contains("tern")
         hasTmux = records.contains("tmux")
         hasOMP = records.contains("omp")
+        hasChat = !isLinux && records.contains("orbit-chat")
         let prefix = "live orbit-"
         live = Set(records.compactMap { line -> UUID? in
             guard line.hasPrefix(prefix) else { return nil }
