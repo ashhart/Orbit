@@ -26,8 +26,9 @@ struct SessionView: View {
     private var sessionEdges: Edge.Set {
         if model.phase == .connected, model.desktop != nil { return .all }
         if model.phase == .connected, model.tools != nil, model.console == nil { return .all }
-        // Preserve the phone’s landscape insets while reclaiming the hidden side rail.
-        return model.console != nil && heightClass != .compact ? .horizontal : []
+        // Only the full-screen terminal hides the side rail. Keep chat inside the system safe area.
+        let terminal = model.console != nil && model.workspaces?.chat?.terminal != false
+        return terminal && heightClass != .compact ? .horizontal : []
     }
 
     init(model: Session, layout: @escaping (GeometryProxy) -> SessionPanes = SessionPanes.init, dismiss: @escaping () -> Void) {

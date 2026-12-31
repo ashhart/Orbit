@@ -150,7 +150,10 @@ extension OrbitUITests {
         tapButton("change.w:Model.swift")
         XCTAssertTrue(app.staticTexts["+let visible = true"].firstMatch.waitForExistence(timeout: 5))
         snapshot("Git patch")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        // On the Duo cover the system places Back in the side rail.
+        let back = app.buttons["BackButton"].firstMatch
+        if back.exists { back.tap() }
+        else { app.navigationBars.buttons.firstMatch.tap() }
         tapButton("closeChatSheet")
         XCTAssertTrue(input.waitForExistence(timeout: 4))
         input.tap()
