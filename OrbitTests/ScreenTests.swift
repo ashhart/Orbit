@@ -114,6 +114,26 @@ extension LoopbackTests {
 
 /// A slow reader must slow the server down instead of losing the connection.
 final class ScreenTunnelTests: XCTestCase {
+    func testRemoteClosePreservesUnreadLoginResult() async throws {
+        let channel = try await NIOTSListenerBootstrap(group: NIOTSEventLoopGroup.singleton)
+            .bind(host: "127.0.0.1", port: 0).get()
+        defer { channel.close(promise: nil) }
+        let tunnel = ScreenTunnel(channel: channel)
+        let result: [UInt8] = [0, 0, 0, 1, 0, 0, 0, 6] + Array("Denied".utf8)
+        tunnel.append(ByteBuffer(bytes: result))
+        tunnel.terminate(remote: true)
+
+        let status = try await tunnel.read(exactly: 4)
+        let reason = try await tunnel.read(exactly: result.count - 4)
+        XCTAssertEqual(status + reason, Data(result))
+        do {
+            _ = try await tunnel.read(upTo: 1)
+            XCTFail("The next read should report EOF")
+        } catch {
+            XCTAssertFalse(error is CancellationError)
+        }
+    }
+
     func testSlowReaderDoesNotCloseTunnel() async throws {
         let total = 64 * 1024 * 1024
         let flood = Flood(total: total)

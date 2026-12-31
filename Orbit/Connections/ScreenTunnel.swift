@@ -80,10 +80,13 @@ final class ScreenTunnel: RFBConnection, @unchecked Sendable {
             try Task.checkCancellation()
             var resume = false
             let available: Data? = try lock.withLock {
-                guard !closed else { throw VNCProtocolError.connectionClosed }
-                guard buffer.readableBytes > 0 else { return nil }
+                // A server can send its login result and close before the decoder runs.
+                guard buffer.readableBytes > 0 else {
+                    if closed { throw VNCProtocolError.connectionClosed }
+                    return nil
+                }
                 let bytes = buffer.readSlice(length: min(limit, buffer.readableBytes)).map { Data($0.readableBytesView) }
-                if paused && buffer.readableBytes <= Self.resumeThreshold {
+                if !closed && paused && buffer.readableBytes <= Self.resumeThreshold {
                     paused = false
                     resume = true
                 }
@@ -94,8 +97,9 @@ final class ScreenTunnel: RFBConnection, @unchecked Sendable {
             try await withTaskCancellationHandler {
                 try await withCheckedThrowingContinuation { (wait: CheckedContinuation<Void, Error>) in
                     lock.withLock {
-                        if closed || Task.isCancelled { wait.resume(throwing: VNCProtocolError.connectionClosed) }
+                        if Task.isCancelled { wait.resume(throwing: CancellationError()) }
                         else if buffer.readableBytes > 0 { wait.resume() }
+                        else if closed { wait.resume(throwing: VNCProtocolError.connectionClosed) }
                         else if reader != nil { wait.resume(throwing: VNCProtocolError.protocolViolation("Overlapping reads")) }
                         else { reader = wait }
                     }
@@ -127,9 +131,10 @@ final class ScreenTunnel: RFBConnection, @unchecked Sendable {
 
     func terminate(remote: Bool) {
         let callbacks = lock.withLock { () -> (CheckedContinuation<Void, Error>?, (@Sendable (VNCProtocolError) -> Void)?)? in
+            if !remote { buffer = ByteBuffer() }
             guard !closed else { return nil }
             closed = true
-            defer { reader = nil; disconnected = nil; buffer = ByteBuffer() }
+            defer { reader = nil; disconnected = nil }
             return (reader, disconnected)
         }
         guard let callbacks else { return }
