@@ -41,7 +41,7 @@ class Host(asyncssh.SSHServer):
         return True
 
     def validate_password(self, username, password):
-        return username in (ACCOUNT, "bare", "orbit-key-test") and password == PASSWORD
+        return username in (ACCOUNT, "bare", "orbit-key-test", "terminal-only") and password == PASSWORD
 
 # Fake workspace records only. Nothing received here is passed to a shell.
 workspaces = {}
@@ -51,6 +51,14 @@ async def shell(process):
     target = re.search(r"orbit-[a-f0-9-]{36}", command)
     workspace = target.group(0) if target else None
     if not process.get_terminal_type():
+        if 'orbit-chat/connect.mjs' in command and 'exec node' in command:
+            from chat_fixture import conversation
+            identity = re.search(r"'([a-f0-9-]{36})'$", command)
+            if identity and workspaces.get("orbit-" + identity.group(1)) == "Oh My Pi":
+                await conversation(process, identity.group(1))
+            else:
+                process.exit(78)
+            return
         if 'lsappinfo front' in command:
             process.stdout.write("Xcode\n")
         elif command == "/usr/sbin/ioreg -a -n Root -d1 | /usr/bin/plutil -extract IOConsoleUsers json -o - -":
@@ -78,7 +86,8 @@ async def shell(process):
             if process.get_extra_info("username") == "bare":
                 process.stdout.write("orbit/1\norbit/end\n")
             else:
-                process.stdout.write("orbit/1\ntern\ntmux\nomp\n" +
+                chat = "" if process.get_extra_info("username") == "terminal-only" else "orbit-chat\n"
+                process.stdout.write("orbit/1\ntern\ntmux\nomp\n" + chat +
                                      "".join("live " + name + "\n" for name in workspaces) + "orbit/end\n")
         elif "exec omp models --json --no-extensions" in command:
             process.stdout.write('{"models":[{"kind":"chat","name":"Studio model","provider":"fixture","selector":"fixture/studio"}]}\n')
@@ -89,7 +98,7 @@ async def shell(process):
             if "missing-folder" in command:
                 process.exit(2)
                 return
-            workspaces[workspace] = "Oh My Pi" if "'tern' 'plain' 'omp'" in command else "Shell"
+            workspaces[workspace] = "Oh My Pi" if "-n omp " in command else "Shell"
             print("workspace created", workspaces[workspace], flush=True)
         elif "open -b so.stencil.tern" in command and "tern new session" in command and "attach-session -t" in command and workspace in workspaces:
             print("desktop Tern handoff requested", flush=True)

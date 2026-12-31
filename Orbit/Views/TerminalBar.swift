@@ -1,26 +1,28 @@
 import SwiftUI
 import SwiftTerm
 
-extension TerminalScreen {
-    func symbol(_ name: String, size: CGFloat = 16) -> some View {
-        Image(systemName: name).font(.system(size: size, weight: .medium))
-            .foregroundStyle(muted).frame(width: 44, height: 44).contentShape(Rectangle())
-    }
-
-    func headerInsets(_ geometry: GeometryProxy) -> EdgeInsets {
+extension GeometryProxy {
+    func sessionHeaderInsets(height: CGFloat) -> EdgeInsets {
         var result = EdgeInsets()
         #if compiler(>=6.4)
         if #available(iOS 27.1, *) {
-            let width = geometry.size.width
-            for region in geometry.reservedRegions(kind: .occlusion) where region.isActive {
+            let width = size.width
+            for region in reservedRegions(kind: .occlusion) where region.isActive {
                 let rect = region.frame
-                guard rect.maxY > 0, rect.minY < 50 else { continue }
+                guard rect.maxY > 0, rect.minY < height else { continue }
                 if rect.midX < width * 0.25 { result.leading = max(result.leading, rect.maxX + 6) }
                 if rect.midX > width * 0.75 { result.trailing = max(result.trailing, width - rect.minX + 6) }
             }
         }
         #endif
         return result
+    }
+}
+
+extension TerminalScreen {
+    func symbol(_ name: String, size: CGFloat = 16) -> some View {
+        Image(systemName: name).font(.system(size: size, weight: .medium))
+            .foregroundStyle(muted).frame(width: 44, height: 44).contentShape(Rectangle())
     }
 
     func titleBar(width: CGFloat) -> some View {
@@ -54,6 +56,10 @@ extension TerminalScreen {
                 }
             }
             Spacer(minLength: 4)
+            if let showChat, active {
+                Button(action: showChat) { symbol("bubble.left.and.bubble.right", size: 18) }
+                    .accessibilityLabel("OMP Chat").accessibilityIdentifier("terminalChat")
+            }
             if active, let board = session.workspaces, let workspace, board.inventory?.canOpenDesktop == true {
                 Button { board.openOnMac(workspace) } label: {
                     if board.busy == .opening { ProgressView().frame(width: 44, height: 44) }

@@ -94,6 +94,8 @@ For terminal development, choose **SSH workspaces** in the computer menu. Use **
 
 To resume an agent or create one, tap **Oh My Pi** directly below **Tern**. With tmux, the new workspace form defaults to a persistent terminal. Choose **Tern on Mac** to explicitly open a new native tab instead. **Start** launches the agent and **Cancel** returns to the browser.
 
+If you [install the optional Oh My Pi chat extension](../Chat/README.md#set-up-the-mac-once) on your Mac, agent workspaces open in chat. Tap the terminal icon to see the same tmux pane, then tap the speech bubbles to return to chat. Without the extension, Orbit opens the terminal as usual.
+
 ### Work on the same task from both devices
 
 1. Choose **New shell** or **Oh My Pi**. Enter a name and a directory such as `~/Projects`. For OMP, choose a model from the host or type a selector. You can continue the latest conversation, use the OMP picker or supply a conversation ID. Model handoff is optional.

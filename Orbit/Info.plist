@@ -38,6 +38,10 @@
 	<string>Unlock saved logins and protect your remote sessions.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Orbit uses your local network to find and connect to Macs you choose.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Orbit uses the microphone when you dictate a message in Oh My Pi chat.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Orbit uses on-device speech recognition to draft your message in Oh My Pi chat.</string>
 	<key>NSUserActivityTypes</key>
 	<array>
 		<string>app.orbit.macremote.continue</string>

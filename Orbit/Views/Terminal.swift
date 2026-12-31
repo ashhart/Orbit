@@ -15,6 +15,7 @@ private struct TerminalSurface: UIViewRepresentable {
 struct TerminalScreen: View {
     let session: Session
     let console: Console
+    var showChat: (() -> Void)?
     @AppStorage("terminalTheme") private var theme = TerminalTheme.graphite
     @AppStorage("terminalFont") var size = 14
     @State var appearance = false
@@ -45,7 +46,7 @@ struct TerminalScreen: View {
             let short = geometry.size.height < 320
             let gutter: CGFloat = wide ? 12 : 7
             VStack(spacing: 0) {
-                let insets = headerInsets(geometry)
+                let insets = geometry.sessionHeaderInsets(height: 50)
                 Group {
                     if finding { findBar }
                     else { titleBar(width: geometry.size.width - insets.leading - insets.trailing) }
@@ -177,7 +178,8 @@ struct TerminalScreen: View {
     private func shortcutRow(width: CGFloat) -> some View {
         let available = max(1, width - 50)
         let count = max(1, Int(available / 44))
-        let step = min(57, available / CGFloat(count))
+        // A returning workspace can have zero available width during the display transition.
+        let step = min(57, max(44, available / CGFloat(count)))
         return HStack(spacing: 6) {
             ScrollView(.horizontal) {
                 HStack(spacing: 0) {

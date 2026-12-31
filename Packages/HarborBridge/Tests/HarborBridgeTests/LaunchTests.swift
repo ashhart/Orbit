@@ -12,6 +12,14 @@ final class LaunchTests: XCTestCase {
         XCTAssertThrowsError(try AgentWorkspace().create(app))
     }
 
+    func testFreshChatAndStoredConversationUseDistinctArguments() throws {
+        let id = UUID()
+        let fresh = try AgentLaunch(surface: .terminal, directory: "~/Demo", resume: .fresh(id))
+        let saved = try AgentLaunch(surface: .terminal, directory: "~/Demo", resume: .identifier(id.uuidString.lowercased()))
+        XCTAssertEqual(fresh.arguments, ["omp", "--session-id", id.uuidString.lowercased()])
+        XCTAssertEqual(saved.arguments, ["omp", "--resume", id.uuidString.lowercased()])
+    }
+
     func testResumeLastAndHandoff() throws {
         let launch = try AgentLaunch(model: "local/family/a:1", handoff: "provider/b", resume: .picker)
         XCTAssertEqual(launch.arguments, ["omp", "--model", "local/family/a:1", "--prewalk",
@@ -185,8 +193,24 @@ final class LaunchTests: XCTestCase {
         let result = try XCTUnwrap(WorkspaceInventory(Data(raw.utf8)))
         XCTAssertEqual(result.live, [target.id])
         XCTAssertTrue(result.hasTern && result.hasTmux && result.hasOMP)
+        XCTAssertFalse(result.hasChat)
         XCTAssertNil(WorkspaceInventory(Data("orbit/1\ntern".utf8)))
         XCTAssertNil(WorkspaceInventory(Data("nothing".utf8)))
+    }
+
+    func testChatRequiresAnInstalledMacExtension() throws {
+        let command = try WorkspaceCommand.inventory.script()
+        XCTAssertTrue(command.contains("$HOME/.omp/agent/extensions/orbit-chat.ts"))
+        XCTAssertTrue(command.contains("$HOME/.local/lib/orbit-chat/connect.mjs"))
+        XCTAssertTrue(command.contains(WorkspaceCommand.chatPath))
+        XCTAssertTrue(WorkspaceCommand.chatPath.contains("/opt/homebrew/opt/node@24/bin"))
+        XCTAssertTrue(command.contains("parseInt(process.versions.node) >= 20"))
+        let enabled = "orbit/1\ntmux\nomp\norbit-chat\norbit/end\n"
+        XCTAssertTrue(try XCTUnwrap(WorkspaceInventory(Data(enabled.utf8))).hasChat)
+        let linux = enabled.replacingOccurrences(of: "tmux", with: "linux\ntmux")
+        XCTAssertFalse(try XCTUnwrap(WorkspaceInventory(Data(linux.utf8))).hasChat)
+        let outside = "orbit-chat\norbit/1\nomp\norbit/end\norbit-chat\n"
+        XCTAssertFalse(try XCTUnwrap(WorkspaceInventory(Data(outside.utf8))).hasChat)
     }
 
     func testStencilOpensTheRightApplicationAndNativeAgentTab() throws {
@@ -214,6 +238,23 @@ final class LaunchTests: XCTestCase {
     }
 
     #if os(macOS)
+    func testChatAlertsReadOnlySelectedStatusFiles() throws {
+        let root = try setupHome()
+        defer { try? FileManager.default.removeItem(at: root) }
+        let folder = root.appendingPathComponent(".orbit-chat")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+        let first = UUID()
+        let other = UUID()
+        let link = UUID()
+        let file: (UUID) -> URL = { folder.appendingPathComponent($0.uuidString.lowercased()+".status") }
+        try Data("wanted\n".utf8).write(to: file(first))
+        try Data("other\n".utf8).write(to: file(other))
+        try FileManager.default.createSymbolicLink(at: file(link), withDestinationURL: file(other))
+        let output = try run(WorkspaceCommand.events([first, link]).script(), at: root)
+        XCTAssertEqual(output.0, 0)
+        XCTAssertEqual(output.1.trimmingCharacters(in: .whitespacesAndNewlines), "wanted")
+    }
+
     func testTrackedLaunchAndTestResultInRealTmux() throws {
         let root = try setupHome()
         defer { try? FileManager.default.removeItem(at: root) }
