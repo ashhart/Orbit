@@ -34,7 +34,7 @@ extension SessionView {
 
     @ViewBuilder var details: some View {
         switch model.phase {
-        case .unlocking: ProgressView("Unlocking…")
+        case .paused, .unlocking: ProgressView("Unlocking…")
         case .login: credentials
         case .dialing:
             ProgressView(model.reconnecting ? "Reconnecting…" : "Connecting…")

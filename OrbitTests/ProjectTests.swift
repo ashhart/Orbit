@@ -5,6 +5,46 @@ import rootshellVNC
 @testable import Orbit
 
 extension LoopbackTests {
+    func testSplitWorkspaceReattachesAfterBackground() async throws {
+        try fixture()
+        let host = mac
+        let book = WorkspaceBook(macID: host.id)
+        let session = Session(Launch(mac: host, service: .desktop, only: .local, panel: .terminal))
+        defer { session.close(); book.clear(); try? Vault.remove(host.pinID) }
+        try await beginScreen(session, screenPassword: password)
+        try await until("Missing workspace tools") {
+            session.desktopChanged()
+            return session.project.terminal?.workspaces?.inventory != nil
+        }
+        let terminal = try XCTUnwrap(session.project.terminal)
+        let board = try XCTUnwrap(terminal.workspaces)
+        board.create(name: "Example", kind: .agent, plan: try AgentLaunch(surface: .ternPlain))
+        try await until("Missing agent") { board.attached && board.chat != nil }
+        let record = try XCTUnwrap(board.selection)
+        let chat = try XCTUnwrap(board.chat)
+        chat.connect(terminal.ssh)
+        try await until("No conversation") { chat.online }
+        chat.draft = "Unsent work"
+        session.lockForBackground()
+        XCTAssertNil(session.ssh)
+        XCTAssertNil(session.project.terminal)
+        XCTAssertTrue(terminal.closed)
+        session.requiresUnlock = false
+        session.resume()
+        try await until("No resumed workspace") {
+            session.desktopChanged()
+            return session.project.terminal?.workspaces?.attached == true
+        }
+        let next = try XCTUnwrap(session.project.terminal)
+        let nextBoard = try XCTUnwrap(next.workspaces)
+        XCTAssertEqual(nextBoard.selection?.id, record.id)
+        XCTAssertEqual(try book.all().map(\.id), [record.id])
+        let resumed = try XCTUnwrap(nextBoard.chat)
+        resumed.connect(next.ssh)
+        try await until("Chat did not resume") { resumed.online }
+        XCTAssertEqual(resumed.draft, "Unsent work")
+    }
+
     func testProjectTunnelAndContinuation() async throws {
         try fixture()
         let host = mac

@@ -83,9 +83,30 @@ extension Session {
         onMinimize()
     }
 
+    var canResumeSession: Bool {
+        !closed && !closing && (phase == .connected || phase == .paused)
+    }
+
+    func lockForBackground() {
+        guard !closed else { return }
+        requiresUnlock = true
+        remoteKeys.finish(cancel: true)
+        project.setActive(false)
+        files?.conceal()
+        workspaces?.interactive = false
+        guard phase == .connected, service.showsDesktop else { return }
+        // Release the forward now. A suspended scene cannot reliably run a cleanup timer.
+        phase = .paused
+        stopAttempt()
+    }
+
     func resume() {
-        guard !requiresUnlock else { return }
+        guard !closed, !closing, !requiresUnlock else { return }
         suspended = false
+        if phase == .paused {
+            start(only: only)
+            return
+        }
         project.setActive(true)
         workspaces?.interactive = true
         if phase == .connected && workspaces?.selection == nil { workspaces?.refresh() }

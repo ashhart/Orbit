@@ -54,6 +54,14 @@ SSH, Tern and tunneled Screen Sharing try your preferred address and switch to t
 
 An explicitly approved direct Mac screen connection stays on the selected or preferred address. Only use automatic local fallback on networks you trust. A private IP can belong to another machine on a different Wi-Fi network. When away, tap the Tailscale address and choose the service to keep the session on that route. Never expose classic VNC to the public internet. If you explicitly choose **VNC password**, turn on the Mac's VNC viewer option, set a dedicated password and keep Remote Login enabled. [Apple warns that classic VNC may transmit unencrypted input](https://support.apple.com/guide/remote-desktop/apde0dd523e/mac).
 
+### Returning to Screen Sharing
+
+Minimizing a desktop inside Orbit keeps it connected. When the window goes into the background, Orbit closes its screen connections and their SSH tunnels, including minimized desktops. This frees the Mac to accept another connection. After you authenticate on your device, the active screen reconnects using its original route settings. Minimized screens show **Paused** until you select them. Brief interruptions such as opening Control Center leave the connection in place.
+
+Finish file transfers before leaving a split workspace. Remote tmux sessions continue on the host. Orbit can reattach to the same workspace on return. Backgrounding does not send the Mac lock shortcut.
+
+If both routes reach SSH but stall at Screen Sharing, check for an older viewer that is still connected. For hosts you administer, [OpenSSH client keepalives](https://man.openbsd.org/sshd_config#ClientAliveInterval) can help clear unresponsive SSH connections. For example, `ClientAliveInterval 30` and `ClientAliveCountMax 4` allow roughly two minutes without a response. This affects other SSH clients covered by the same settings and cannot detect a stalled desktop if SSH still responds. Orbit leaves the server configuration unchanged.
+
 ### Screen controls
 
 Choose **Split workspace** on the computer sheet or under the route button in a tunneled screen session. See [Project workspaces](Workspace.md) for project switching, screenshot requests, tests, agent notifications, app shortcuts, diagnostics and Apple Handoff.
@@ -118,7 +126,7 @@ Tap the **sliders** on the desktop toolbar to open Session controls. The header 
 | Task | How to use it |
 | --- | --- |
 | Watch without sending input | Open the saved Mac's menu and choose **Observe only**, or switch inside Session controls. Pan, pinch or double-tap locally. Tap **Control** to start sending input again. This is a client-side control setting and still requires a normal screen login. |
-| Keep a connection open | Tap the stacked rectangles in the screen toolbar or choose **Minimize session** in the SSH menu. Tap a session under **Resume** or open **Sessions** to return. iOS can suspend sockets when you leave Orbit. |
+| Minimize a session | Tap the stacked rectangles in the screen toolbar or choose **Minimize session** in the SSH menu. Tap a session under **Resume** or open **Sessions** to return. See [Returning to Screen Sharing](#returning-to-screen-sharing) for background behavior. |
 | Use a second window | On iPad with multiwindow support, choose **Open in new window** from a Mac's menu. |
 | Capture the desktop | Choose Capture screen. Copy, share or save the result as a preview without the local keyboard or toolbar. |
 | Use a hot corner | Open the three-line menu and choose **Hot corners**. This moves the pointer to the selected corner. The Mac decides what action that triggers. |

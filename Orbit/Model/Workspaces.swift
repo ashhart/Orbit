@@ -69,7 +69,15 @@ final class Workspaces {
 
     init(book: WorkspaceBook) { self.book = book }
 
-    func connect(_ connection: SSHConnection, username: String) {
+    typealias PausedDrafts = (username: String, items: [UUID: ChatDraft])
+
+    func takeDraftsForPause() -> PausedDrafts {
+        stash()
+        defer { drafts.removeAll() }
+        return (username, drafts)
+    }
+
+    func connect(_ connection: SSHConnection, username: String, restoring saved: PausedDrafts? = nil) {
         if self.username != username {
             chat?.pause()
             chat = nil
@@ -77,6 +85,7 @@ final class Workspaces {
             resumeID = nil
             records = []
         }
+        if let saved, saved.username == username { drafts = saved.items }
         self.username = username
         ssh = connection
         refresh()

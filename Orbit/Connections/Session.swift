@@ -8,7 +8,7 @@ import rootshellVNC
 @MainActor @Observable
 final class Session: Identifiable {
     enum Phase: Equatable {
-        case unlocking, login, dialing, verify(String), connected, failed(String), ended
+        case unlocking, login, dialing, verify(String), connected, paused, failed(String), ended
     }
     let request: Launch
     nonisolated let id = UUID()
@@ -32,7 +32,7 @@ final class Session: Identifiable {
         companions = sessions.filter { $0 !== self }.map { Companion(session: $0) }
     }
     func openSessions() -> [Session] {
-        companions.reversed().compactMap(\.session).filter { $0.phase == .connected && !$0.closed }
+        companions.reversed().compactMap(\.session).filter { $0.canResumeSession }
     }
     @ObservationIgnored var selectSession: (UUID) -> Bool = { _ in false }
 
@@ -191,7 +191,7 @@ final class Session: Identifiable {
     }
 
     func start(only: Route?, afterLoss: Route? = nil) {
-        guard !closed, !embedded else { return }
+        guard !closed, !embedded, !requiresUnlock else { return }
         canTryDirectScreen = false
         stopAttempt()
         self.only = service == .desktop && !tunneled ? (only ?? mac.routes().first) : only

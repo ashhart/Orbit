@@ -10,6 +10,114 @@ import CryptoKit
 @testable import Orbit
 
 extension LoopbackTests {
+    func testBackgroundReleasesScreenTunnel() async throws {
+        try fixture()
+        let session = Session(Launch(mac: mac, service: .desktop, only: .local))
+        defer { session.close(); try? Vault.remove(session.mac.pinID) }
+        try await beginScreen(session, screenPassword: password)
+        try await until("No initial screen") {
+            session.desktopChanged()
+            return session.phase == .connected && session.desktop?.currentImage != nil
+        }
+        let desktop = try XCTUnwrap(session.desktop)
+        let ssh = try XCTUnwrap(session.ssh)
+        let (_, parent) = try ssh.workspaceChannel()
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let probe = LayoutProbe(session: session, preview: PreviewStore(), division: nil)
+        let controller = UIHostingController(rootView: probe)
+        window.rootViewController = controller
+        window.isHidden = false
+        defer { window.isHidden = true }
+        try await until("Session view did not appear") { session.viewport != nil }
+        var next = probe
+        next.scenePhase = .inactive
+        controller.rootView = next
+        try await Task.sleep(for: .milliseconds(200))
+        XCTAssertTrue(session.desktop === desktop && parent.isActive)
+        XCTAssertFalse(session.requiresUnlock)
+
+        next.scenePhase = .background
+        controller.rootView = next
+        try await until("Session did not lock") { session.requiresUnlock }
+        for _ in 0..<40 where parent.isActive { try await Task.sleep(for: .milliseconds(50)) }
+        XCTAssertFalse(parent.isActive, "A backgrounded session still holds the SSH forward")
+        XCTAssertFalse(desktop.connectionState.isConnected)
+        XCTAssertNil(session.desktop)
+        XCTAssertNil(session.ssh)
+        XCTAssertNil(session.clipboard)
+        session.resume()
+        XCTAssertNil(session.ssh, "No reconnection before device authentication")
+    }
+
+    func testMinimizedScreenReconnectsOnlyAfterUnlock() async throws {
+        try fixture()
+        let session = Session(Launch(mac: mac, service: .desktop, only: .local, observe: true))
+        defer { session.close(); try? Vault.remove(session.mac.pinID) }
+        try await beginScreen(session, screenPassword: password)
+        try await waitForScreen(session)
+        let desktop = try XCTUnwrap(session.desktop)
+        let original = try XCTUnwrap(session.ssh)
+        session.minimize()
+        XCTAssertTrue(session.suspended)
+        XCTAssertTrue(session.desktop === desktop && session.ssh === original)
+        session.lockForBackground()
+        session.lockForBackground()
+        XCTAssertTrue(session.canResumeSession)
+        XCTAssertTrue(session.requiresUnlock)
+        XCTAssertEqual(session.phase, .paused)
+        XCTAssertNil(session.desktop)
+        XCTAssertNil(session.ssh)
+        XCTAssertNil(session.bookmark(now: .now))
+        session.resume()
+        XCTAssertNil(session.ssh)
+        XCTAssertTrue(session.suspended)
+
+        session.requiresUnlock = false
+        session.resume()
+        let replacement = try XCTUnwrap(session.ssh)
+        XCTAssertFalse(original === replacement)
+        try await waitForScreen(session)
+        XCTAssertFalse(desktop === session.desktop)
+        XCTAssertTrue(session.observing && session.tunneled)
+        XCTAssertEqual(session.attempts, [.local])
+        session.resume()
+        XCTAssertTrue(session.ssh === replacement)
+        session.lockForBackground()
+        session.close()
+        session.requiresUnlock = false
+        session.resume()
+        XCTAssertFalse(session.canResumeSession)
+        XCTAssertNil(session.ssh)
+    }
+
+    func testDirectScreenResumesOnSelectedRoute() throws {
+        var host = mac
+        host.screenLogin = .mac
+        host.options.tunnel = false
+        let session = Session(Launch(mac: host, service: .desktop, only: .local))
+        defer { session.close() }
+        // The loopback server speaks classic VNC. Test native Mac routing before any I/O.
+        session.submit(username: login, password: "fixture", remember: false)
+        let first = try XCTUnwrap(session.desktop)
+        session.connected()
+        session.lockForBackground()
+        XCTAssertNil(session.desktop)
+        XCTAssertEqual(session.phase, .paused)
+        session.requiresUnlock = false
+        session.resume()
+        XCTAssertNil(session.ssh)
+        XCTAssertEqual(session.attempts, [.local])
+        XCTAssertFalse(first === (try XCTUnwrap(session.desktop)))
+    }
+
+    private func waitForScreen(_ session: Session) async throws {
+        try await until("No connected framebuffer") {
+            session.desktopChanged()
+            return session.phase == .connected && session.desktop?.currentImage != nil
+        }
+    }
+
     // Resize the same mounted session through each display geometry.
     func testLiveSessionsAcrossDuoSizedWindows() async throws {
         try fixture()
@@ -153,11 +261,12 @@ private struct LayoutProbe: View {
     let session: Session
     let preview: PreviewStore
     let division: CGRect?
+    var scenePhase: ScenePhase = .active
     var body: some View {
         SessionView(model: session, layout: { SessionPanes(size: $0.size, division: division) }) {}
             .environment(preview)
             // A standalone UIHostingController has no SwiftUI Scene ancestor.
-            .environment(\.scenePhase, .active)
+            .environment(\.scenePhase, scenePhase)
             .environment(\.colorScheme, .dark)
     }
 }

@@ -18,7 +18,7 @@ extension HomeView {
         model.updateOtherSessions(minimized)
         model.selectSession = { [weak model] id in
             guard let model, active?.id == model.id, !locked, scene == .active,
-                  minimized.contains(where: { $0.id == id && $0.phase == .connected }) else { return false }
+                  minimized.contains(where: { $0.id == id && $0.canResumeSession }) else { return false }
             sessionToResume = id
             return true
         }
@@ -49,7 +49,7 @@ extension HomeView {
         if let id = sessionToResume {
             sessionToResume = nil
             guard scene == .active, !locked, let existing = minimized.first(where: {
-                $0.id == id && $0.phase == .connected
+                $0.id == id && $0.canResumeSession
             }), library.macs.contains(where: { $0.id == existing.mac.id }) else { return }
             resume(existing)
             return
@@ -58,7 +58,7 @@ extension HomeView {
         scheduled = nil
         guard scene == .active, !locked, library.macs.contains(where: { $0.id == launch.mac.id }) else { return }
         if let match = minimized.last(where: {
-            $0.mac.sameLoginSettings(as: launch.mac) && ($0.service == launch.service || $0.request.service == launch.service) && $0.phase == .connected
+            $0.mac.sameLoginSettings(as: launch.mac) && ($0.service == launch.service || $0.request.service == launch.service) && $0.canResumeSession
                 && (launch.only == nil || launch.only == $0.route)
         }) {
             resume(match)

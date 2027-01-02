@@ -131,21 +131,15 @@ struct SessionView: View {
         .onChange(of: scene) {
             if scene != .active { model.remoteKeys.finish(cancel: true) }
             if scene == .background {
-                model.project.setActive(false)
                 networkCheck.cancel()
                 resumeContext?.invalidate()
                 resumeContext = nil
                 unlocking = false
                 password = ""
                 UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
-                guard model.phase == .connected || model.phase == .ended else { close(); return }
+                guard model.canResumeSession || model.phase == .ended else { close(); return }
                 locked = true
-                model.requiresUnlock = true
-                model.files?.conceal()
-                model.workspaces?.interactive = false
-                model.desktop?.suspendsDisplayPresentation = true
-                model.clipboard?.sharedClipboardEnabled = false
-                model.clipboard?.setHostFocused(false)
+                model.lockForBackground()
             } else if scene == .active, locked { unlock() }
         }
         .onDisappear {
@@ -167,7 +161,7 @@ struct SessionView: View {
     }
 
     private func unlock() {
-        guard !unlocking else { return }
+        guard scene == .active, !unlocking else { return }
         unlocking = true
         let context = LAContext()
         resumeContext = context

@@ -169,6 +169,7 @@ def frame(clicked, keyed):
 
 async def rfb(reader, writer):
     stream = next(connections)
+    print("Screen fixture", stream, "opened", flush=True)
     read = reader.readexactly
     try:
         writer.write(b"RFB 003.008\n")
@@ -255,6 +256,7 @@ async def rfb(reader, writer):
         pass
     finally:
         writer.close()
+        print("Screen fixture", stream, "closed", flush=True)
 
 async def serve(root):
     # The temporary SFTP root contains synthetic data.

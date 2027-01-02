@@ -24,6 +24,7 @@ enum ProjectTab: String, CaseIterable, Codable, Identifiable {
     var showTests = false
     private var desired: ProjectTab?
     private var resume: ProjectReference?
+    @ObservationIgnored private var pausedDrafts: Workspaces.PausedDrafts?
     private var initialized = false
     @ObservationIgnored private weak var host: Session?
 
@@ -72,7 +73,8 @@ enum ProjectTab: String, CaseIterable, Codable, Identifiable {
         if service == .files { child.files = RemoteBrowser(parent: parent) }
         if let board = child.workspaces {
             if let resume { board.requestResume(resume) }
-            board.connect(channel, username: session.account)
+            board.connect(channel, username: session.account, restoring: pausedDrafts)
+            pausedDrafts = nil
         }
         return child
     }
@@ -105,6 +107,11 @@ enum ProjectTab: String, CaseIterable, Codable, Identifiable {
 
     func stop() {
         if let item = terminal?.workspaces?.selection { resume = ProjectReference(item) }
+        if host?.closed == true {
+            pausedDrafts = nil
+        } else if host?.phase == .paused, let board = terminal?.workspaces {
+            pausedDrafts = board.takeDraftsForPause()
+        }
         terminal?.close()
         files?.close()
         terminal = nil

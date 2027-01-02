@@ -139,7 +139,7 @@ struct HomeView: View {
         let contentWithLock = AnyView(plate)
         .onChange(of: scene, initial: true) {
             if scene == .background {
-                minimized.forEach { $0.requiresUnlock = true }
+                minimized.forEach { $0.lockForBackground() }
                 if lockLibrary {
                     libraryAuth?.invalidate()
                     libraryAuth = nil

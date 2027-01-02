@@ -39,7 +39,8 @@ struct SessionRow: View {
                     HStack(spacing: 5) {
                         let live = model.desktop?.connectionState.isConnected ?? (model.phase == .connected)
                         Circle().fill(live ? Color.green : .orange).frame(width: 6, height: 6)
-                        Text("\(model.service.rawValue) · \(live ? model.route?.rawValue ?? "" : "Disconnected")")
+                        let offline = model.phase == .paused ? "Paused" : "Disconnected"
+                        Text("\(model.service.rawValue) · \(live ? model.route?.rawValue ?? "" : offline)")
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
